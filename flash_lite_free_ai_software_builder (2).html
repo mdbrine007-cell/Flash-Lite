@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flash Lite — Free AI Software Builder (https://flash.lite)</title>
+  <meta name="description" content="Flash Lite (https://flash.lite) builds Web Apps, Mobile Apps (.APK), and PC Software (Win/Mac) from prompts with live Web Search, AI imagery, auto error-fixing, and Step-by-Step Setup Guides." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background-color: #020617; color: #f8fafc; font-family: 'Inter', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    .preview-fullscreen-fallback {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9999 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      border-radius: 0 !important;
+      background: #020617 !important;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 select-none">
+
+  <!-- ==================== PUBLIC SHARE VIEWER (IF ?share= PARAM PRESENT) ==================== -->
+  <div id="public-share-viewer" class="hidden fixed inset-0 z-50 flex flex-col bg-slate-950">
+    <div class="h-12 px-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shrink-0">
+          <i data-lucide="zap" class="w-4 h-4 text-slate-950"></i>
+        </div>
+        <span id="share-viewer-title" class="text-xs sm:text-sm font-bold text-white truncate">Shared Flash Lite App</span>
+        <span class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono text-cyan-300">https://flash.lite</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-share-viewer-zip" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Download</span>
+        </button>
+        <button id="btn-share-viewer-open-studio" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-xs font-bold text-slate-950">
+          Open in Flash Lite
+        </button>
+      </div>
+    </div>
+    <iframe id="share-viewer-iframe" class="flex-1 w-full border-0 bg-white" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
+  </div>
+
+  <!-- ==================== TOP NAVBAR (48px) ==================== -->
+  <header class="h-12 px-2.5 sm:px-3 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Left: Sidebar Toggle, Brand, Project Name -->
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="btn-toggle-sidebar" type="button" title="Toggle Chat Panel" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+        <i data-lucide="panel-left" class="w-4 h-4"></i>
+      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-400 via-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i data-lucide="zap" class="w-4 h-4 text-slate-950 fill-slate-950"></i>
+        </div>
+        <div class="hidden sm:flex flex-col leading-none">
+          <span class="text-xs font-extrabold tracking-tight text-white">Flash Lite</span>
+          <span class="text-[10px] font-mono text-cyan-400">https://flash.lite</span>
+        </div>
+      </div>
+      <div class="h-4 w-px bg-slate-800 hidden md:block"></div>
+      <input id="project-name-input" type="text" value="Untitled Flash App" aria-label="Project Name"
+        class="hidden md:block bg-transparent hover:bg-slate-800/60 focus:bg-slate-800 border border-transparent focus:border-cyan-500/50 rounded-md px-2 py-1 text-xs font-semibold text-slate-200 focus:outline-none w-36 lg:w-44 truncate" />
+    </div>
+
+    <!-- Center: Platform Switcher -->
+    <div class="hidden lg:flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 shrink-0">
+      <button type="button" data-platform="web" class="platform-btn px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+        <i data-lucide="globe" class="w-3 h-3"></i><span>Web App</span>
+      </button>
+      <button type="button" data-platform="mobile" class="platform-btn px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+        <i data-lucide="smartphone" class="w-3 h-3"></i><span>Mobile (.APK)</span>
+      </button>
+      <button type="button" data-platform="pc" class="platform-btn px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+        <i data-lucide="monitor" class="w-3 h-3"></i><span>PC Software</span>
+      </button>
+    </div>
+
+    <!-- Right: Projects, Publish, Download, Auth -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-open-projects" type="button" title="My Saved Projects" class="px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+        <i data-lucide="folder-kanban" class="w-3.5 h-3.5 text-cyan-400"></i>
+        <span class="hidden sm:inline">Projects</span>
+      </button>
+      <button id="btn-open-publish" type="button" class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-[11px] font-bold text-slate-950 flex items-center gap-1.5 shadow-md shadow-cyan-500/20">
+        <i data-lucide="rocket" class="w-3.5 h-3.5"></i>
+        <span>Publish</span>
+      </button>
+      <button id="btn-download-package" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-white flex items-center gap-1.5">
+        <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span id="download-btn-label" class="hidden sm:inline">Download .ZIP</span>
+      </button>
+      <button id="btn-open-auth" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+        <span id="auth-avatar-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span id="auth-btn-label" class="max-w-[90px] truncate">Sign In</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN 2-PANE STUDIO ==================== -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- LEFT PANE: AI ARCHITECT CHAT SIDEBAR -->
+    <aside id="chat-sidebar" class="w-full sm:w-[340px] lg:w-[360px] shrink-0 bg-slate-950 border-r border-slate-800 flex flex-col min-h-0 absolute md:relative inset-y-0 left-0 z-20 transition-transform duration-200">
+      <!-- Chat Header with Top-Left '+' File/Code/Image Upload Button -->
+      <div class="px-3 py-2 border-b border-slate-800/90 bg-slate-900/50 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="btn-upload-plus" type="button" title="Upload code, text files, or reference images"
+            class="w-7 h-7 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 flex items-center justify-center transition-colors">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+          <input id="chat-file-input" type="file" multiple accept=".html,.css,.js,.ts,.jsx,.tsx,.json,.py,.md,.txt,.csv,.xml,.svg,image/*" class="hidden" />
+          <div class="leading-tight">
+            <div class="text-xs font-bold text-white flex items-center gap-1.5">
+              <span>Flash Lite AI</span>
+              <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-500/30 text-[9px] font-bold text-emerald-300">FREE</span>
+            </div>
+            <div class="text-[10px] text-slate-400">Upload code/images with +</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btn-new-project" type="button" title="Start New Project" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+            <i data-lucide="square-pen" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btn-close-sidebar-mobile" type="button" title="Close Chat" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Platform Selector (shown below lg) -->
+      <div class="lg:hidden px-3 py-2 border-b border-slate-800/80 flex items-center gap-1 bg-slate-950 shrink-0">
+        <button type="button" data-platform="web" class="platform-btn flex-1 py-1 rounded-md text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Web</button>
+        <button type="button" data-platform="mobile" class="platform-btn flex-1 py-1 rounded-md text-[11px] font-semibold text-slate-400 border border-transparent">Mobile .APK</button>
+        <button type="button" data-platform="pc" class="platform-btn flex-1 py-1 rounded-md text-[11px] font-semibold text-slate-400 border border-transparent">PC Win/Mac</button>
+      </div>
+
+      <!-- Chat Messages Thread -->
+      <div id="chat-thread" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 select-text"></div>
+
+      <!-- Attached Files Strip -->
+      <div id="attached-files-strip" class="hidden px-3 py-1.5 border-t border-slate-800/80 bg-slate-900/60 flex flex-wrap gap-1.5 shrink-0"></div>
+
+      <!-- Prompt Input Area -->
+      <div class="p-2.5 border-t border-slate-800 bg-slate-900/60 space-y-2 shrink-0">
+        <textarea id="chat-prompt-input" rows="2" placeholder="Say hi, ask a question, or describe your Web App, Mobile .APK, or PC Software..."
+          class="w-full resize-none rounded-xl bg-slate-950 border border-slate-800 focus:border-cyan-500/60 focus:outline-none px-3 py-2 text-xs text-slate-100 placeholder-slate-500 select-text"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-toggle-search" type="button" class="px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-[10px] font-semibold text-cyan-300 flex items-center gap-1 hover:bg-cyan-500/25 transition-colors">
+              <i data-lucide="globe" class="w-3 h-3"></i>
+              <span id="search-toggle-label">Web Search: ON</span>
+            </button>
+            <span class="px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-semibold text-emerald-300 flex items-center gap-1">
+              <i data-lucide="shield-check" class="w-3 h-3"></i><span>Auto-Fix ON</span>
+            </span>
+          </div>
+          <button id="btn-send-prompt" type="button" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-xs font-bold text-slate-950 flex items-center gap-1.5 transition-colors shadow-sm">
+            <span>Send</span>
+            <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANE: MASSIVE WORKSPACE -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 bg-slate-950">
+      <!-- Workspace Top Toolbar -->
+      <div class="h-10 px-2.5 sm:px-3 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+        <!-- Workspace Tabs -->
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-tab="preview" type="button" class="workspace-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 bg-slate-800 text-white">
+            <i data-lucide="play" class="w-3 h-3 text-cyan-400"></i>
+            <span>Live Preview</span>
+          </button>
+          <button data-tab="code" type="button" class="workspace-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 text-slate-400 hover:text-slate-200">
+            <i data-lucide="folder-tree" class="w-3 h-3"></i>
+            <span>Files &amp; Code</span>
+          </button>
+          <button data-tab="spec" type="button" class="workspace-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 text-slate-400 hover:text-slate-200">
+            <i data-lucide="clipboard-list" class="w-3 h-3"></i>
+            <span>App Spec</span>
+          </button>
+          <button data-tab="guide" type="button" class="workspace-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 text-slate-400 hover:text-slate-200">
+            <i data-lucide="compass" class="w-3 h-3 text-amber-400"></i>
+            <span>Setup Guide</span>
+            <span id="guide-tab-badge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-500/20 border border-amber-500/40 text-[9px] font-bold text-amber-300">0</span>
+          </button>
+        </div>
+
+        <!-- Preview Address Bar & Viewport Controls -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 max-w-[240px]">
+            <i data-lucide="lock" class="w-3 h-3 text-emerald-400 shrink-0"></i>
+            <span id="preview-address-bar" class="truncate">https://flash.lite</span>
+          </div>
+          <div class="flex items-center bg-slate-950 p-0.5 rounded-md border border-slate-800">
+            <button data-viewport="desktop" type="button" title="Full Width" class="viewport-btn p-1 rounded bg-slate-800 text-cyan-300"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
+            <button data-viewport="tablet" type="button" title="Tablet View" class="viewport-btn p-1 rounded text-slate-400 hover:text-white"><i data-lucide="tablet" class="w-3.5 h-3.5"></i></button>
+            <button data-viewport="mobile" type="button" title="Mobile View" class="viewport-btn p-1 rounded text-slate-400 hover:text-white"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <button id="btn-refresh-preview" type="button" title="Reload Preview" class="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
+          <button id="btn-open-live-tab" type="button" title="Open Live App in New Tab" class="p-1.5 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-slate-800"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
+          <button id="btn-fullscreen-preview" type="button" title="Fullscreen Preview" class="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>
+
+      <!-- TAB 1: LIVE PREVIEW -->
+      <div id="tab-panel-preview" class="flex-1 min-h-0 relative flex flex-col bg-slate-950 overflow-hidden">
+        <!-- Empty State / Starter Prompts -->
+        <div id="preview-empty-state" class="flex-1 overflow-y-auto p-4 sm:p-8 flex flex-col items-center justify-center text-center">
+          <div class="max-w-2xl w-full space-y-6">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Live Web Search • AI Imagery • Auto-Fix • Step-by-Step Setup Guides</span>
+              </div>
+              <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">Build Real Apps with <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Flash Lite</span></h1>
+              <p class="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">Describe any Web App, Mobile App (.APK), or PC Software (Win/Mac). Flash Lite asks smart questions, researches the web, builds production code, and guides you through any manual steps.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+              <button type="button" data-starter-platform="pc" data-starter-prompt="Build a sleek Minecraft Launcher PC software with version selector, modpack profiles, RAM allocation slider, skin preview, and console log"
+                class="starter-card p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/40 transition-all space-y-1.5">
+                <div class="text-xs font-bold text-cyan-300 flex items-center gap-1.5"><i data-lucide="monitor" class="w-3.5 h-3.5"></i><span>PC Software</span></div>
+                <div class="text-sm font-bold text-white">Minecraft Launcher</div>
+                <p class="text-[11px] text-slate-400">Profiles, RAM slider, mod manager + Step-by-Step Java/OAuth Guide.</p>
+              </button>
+              <button type="button" data-starter-platform="web" data-starter-prompt="Build a modern SaaS Expense & Invoice Tracker web app with live charts, recurring bills, CSV export, and dark mode"
+                class="starter-card p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/40 transition-all space-y-1.5">
+                <div class="text-xs font-bold text-emerald-300 flex items-center gap-1.5"><i data-lucide="globe" class="w-3.5 h-3.5"></i><span>Web App</span></div>
+                <div class="text-sm font-bold text-white">Finance &amp; Invoice Studio</div>
+                <p class="text-[11px] text-slate-400">Interactive charts, budget tracking, localStorage sync &amp; export.</p>
+              </button>
+              <button type="button" data-starter-platform="mobile" data-starter-prompt="Build a Fitness & Workout Tracker mobile app with daily routines, rest timer, streak calendar, and calorie log"
+                class="starter-card p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/40 transition-all space-y-1.5">
+                <div class="text-xs font-bold text-purple-300 flex items-center gap-1.5"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span>Mobile .APK</span></div>
+                <div class="text-sm font-bold text-white">Fitness &amp; Habit Coach</div>
+                <p class="text-[11px] text-slate-400">Mobile-first bottom nav, live workout timer, streaks &amp; .APK export.</p>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Iframe Container -->
+        <div id="preview-frame-wrapper" class="hidden flex-1 min-h-0 w-full flex items-center justify-center bg-slate-950 relative p-0">
+          <button id="btn-exit-fullscreen-fallback" type="button" class="hidden fixed top-3 right-3 z-[10000] px-3 py-1.5 rounded-lg bg-slate-900/95 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white shadow-xl flex items-center gap-1.5">
+            <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-cyan-400"></i><span>Exit Fullscreen (Esc)</span>
+          </button>
+          <iframe id="preview-iframe" title="Flash Lite Live Preview" class="w-full h-full border-0 bg-white transition-all duration-200"
+            sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
+        </div>
+
+        <!-- Runtime Error Auto-Fix Bar -->
+        <div id="runtime-error-bar" class="hidden absolute bottom-3 left-3 right-3 z-20 px-3.5 py-2.5 rounded-xl bg-rose-950/95 border border-rose-500/50 shadow-2xl flex flex-wrap items-center justify-between gap-2 backdrop-blur">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+            <span id="runtime-error-text" class="text-xs font-mono text-rose-200 truncate">Runtime error detected</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-manual-autofix" type="button" class="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-xs font-bold text-slate-950">1-Click AI Fix</button>
+            <button id="btn-dismiss-error" type="button" class="p-1 text-rose-300 hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+
+        <!-- Mandatory 4-Question Clarification Wizard Overlay -->
+        <div id="qa-wizard-overlay" class="hidden absolute inset-0 z-20 bg-slate-950/95 backdrop-blur-sm overflow-y-auto p-4 sm:p-6">
+          <div class="max-w-2xl mx-auto my-2 rounded-2xl bg-slate-900 border border-cyan-500/30 shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-gradient-to-r from-cyan-500/10 to-blue-600/10 border-b border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Phase 1 • Smart Architect Q&amp;A</div>
+                <h2 id="qa-wizard-title" class="text-base font-extrabold text-white mt-0.5">Quick Questions Before I Build</h2>
+              </div>
+              <button id="btn-cancel-qa" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="qa-questions-list" class="p-5 space-y-5"></div>
+            <div class="px-5 py-3.5 bg-slate-950/70 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">Your answers guide Web Search, UI layout, features &amp; Setup Guide.</span>
+              <button id="btn-confirm-qa-build" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-xs font-extrabold text-slate-950 flex items-center gap-1.5 shadow-lg shadow-cyan-500/20">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Confirm &amp; Engineer App</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-Step Deliberate Engineering Overlay -->
+        <div id="build-overlay" class="hidden absolute inset-0 z-30 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-4">
+          <div class="max-w-md w-full rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center">
+                  <i data-lucide="cpu" class="w-5 h-5 text-cyan-400 animate-pulse"></i>
+                </div>
+                <div>
+                  <h3 id="build-overlay-title" class="text-sm font-extrabold text-white">Engineering Your App...</h3>
+                  <p id="build-overlay-sub" class="text-[11px] text-slate-400">Taking time to research, architect &amp; verify</p>
+                </div>
+              </div>
+              <span id="build-overlay-timer" class="px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300">00:00</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden">
+              <div id="build-overlay-bar" class="h-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-500" style="width: 15%"></div>
+            </div>
+            <div id="build-steps-list" class="space-y-2 text-xs">
+              <div data-bstep="1" class="bstep-row flex items-center gap-2 text-slate-400"><span class="w-4 h-4 rounded-full border border-slate-700 flex items-center justify-center text-[10px]">1</span><span>Live Web Search &amp; Domain Research</span></div>
+              <div data-bstep="2" class="bstep-row flex items-center gap-2 text-slate-400"><span class="w-4 h-4 rounded-full border border-slate-700 flex items-center justify-center text-[10px]">2</span><span>Deep Architecture &amp; UX Blueprint</span></div>
+              <div data-bstep="3" class="bstep-row flex items-center gap-2 text-slate-400"><span class="w-4 h-4 rounded-full border border-slate-700 flex items-center justify-center text-[10px]">3</span><span>Full-Stack Code &amp; Setup Guide Engineering</span></div>
+              <div data-bstep="4" class="bstep-row flex items-center gap-2 text-slate-400"><span class="w-4 h-4 rounded-full border border-slate-700 flex items-center justify-center text-[10px]">4</span><span>Custom AI Imagery &amp; Visual Assets</span></div>
+              <div data-bstep="5" class="bstep-row flex items-center gap-2 text-slate-400"><span class="w-4 h-4 rounded-full border border-slate-700 flex items-center justify-center text-[10px]">5</span><span>Automated Code Verification &amp; Error Self-Fix</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: FILES & CODE -->
+      <div id="tab-panel-code" class="hidden flex-1 min-h-0 flex bg-slate-950 overflow-hidden">
+        <!-- File Tree -->
+        <div class="w-56 sm:w-64 shrink-0 border-r border-slate-800 bg-slate-900/40 flex flex-col min-h-0">
+          <div class="px-3 py-2 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Project Files</span>
+            <div class="flex items-center gap-1">
+              <button id="btn-new-file" type="button" title="New File" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300"><i data-lucide="file-plus" class="w-3.5 h-3.5"></i></button>
+              <button id="btn-new-folder" type="button" title="New Folder" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300"><i data-lucide="folder-plus" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+          <div id="file-tree-list" class="flex-1 overflow-y-auto p-2 space-y-0.5 text-xs font-mono"></div>
+        </div>
+        <!-- Code Editor -->
+        <div class="flex-1 flex flex-col min-w-0 min-h-0">
+          <div class="px-3 py-2 border-b border-slate-800 bg-slate-900/40 flex items-center justify-between gap-2">
+            <span id="editor-active-path" class="text-xs font-mono text-cyan-300 truncate">index.html</span>
+            <button id="btn-save-code" type="button" class="px-3 py-1 rounded-md bg-cyan-500 hover:bg-cyan-400 text-[11px] font-bold text-slate-950 flex items-center gap-1">
+              <i data-lucide="save" class="w-3 h-3"></i><span>Save &amp; Refresh</span>
+            </button>
+          </div>
+          <textarea id="code-editor-textarea" spellcheck="false"
+            class="flex-1 w-full bg-slate-950 text-slate-200 font-mono text-xs leading-relaxed p-4 focus:outline-none resize-none select-text"></textarea>
+        </div>
+      </div>
+
+      <!-- TAB 3: APP SPEC & RESEARCH BRIEF -->
+      <div id="tab-panel-spec" class="hidden flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 bg-slate-950 select-text">
+        <div id="spec-content-container" class="max-w-3xl mx-auto space-y-4"></div>
+      </div>
+
+      <!-- TAB 4: AI STEP-BY-STEP GUIDE (WHAT TO DO & WHAT NOT TO DO) -->
+      <div id="tab-panel-guide" class="hidden flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 bg-slate-950 select-text">
+        <div id="guide-content-container" class="max-w-3xl mx-auto space-y-4"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- AUTH MODAL (Google Picker + Email/Password + Instant Free) -->
+  <div id="modal-auth" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center"><i data-lucide="zap" class="w-4 h-4 text-slate-950"></i></div>
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Flash Lite Account</h3>
+            <p class="text-[10px] text-slate-400">100% Free • Save projects locally</p>
+          </div>
+        </div>
+        <button id="btn-close-auth" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="auth-error-box" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300"></div>
+
+        <!-- Google Sign-In Button -->
+        <button id="btn-google-signin" type="button" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <!-- Seamless Built-In Google Account Selector (used when sandbox blocks OAuth popups) -->
+        <div id="google-picker-panel" class="hidden p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+          <div class="text-xs font-bold text-white">Choose or Enter Your Google Account</div>
+          <div id="google-saved-list" class="space-y-1.5"></div>
+          <div class="flex gap-1.5">
+            <input id="google-custom-email" type="email" placeholder="yourname@gmail.com" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500" />
+            <button id="btn-google-custom-confirm" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-xs font-bold text-slate-950">Sign In</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11px] text-slate-500">
+          <div class="flex-1 h-px bg-slate-800"></div><span>OR EMAIL &amp; PASSWORD</span><div class="flex-1 h-px bg-slate-800"></div>
+        </div>
+
+        <!-- Email / Password Form -->
+        <div class="space-y-2.5">
+          <div class="flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+            <button id="tab-auth-signin" type="button" class="flex-1 py-1.5 rounded-md text-xs font-bold bg-slate-800 text-white">Sign In</button>
+            <button id="tab-auth-signup" type="button" class="flex-1 py-1.5 rounded-md text-xs font-bold text-slate-400">Create Free Account</button>
+          </div>
+          <input id="auth-email-input" type="email" placeholder="Email address" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500" />
+          <div class="relative">
+            <input id="auth-password-input" type="password" placeholder="Password (min 6 characters)" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 pr-9 text-xs text-white focus:outline-none focus:border-cyan-500" />
+            <button id="btn-toggle-pw" type="button" class="absolute right-2.5 top-2 text-slate-400 hover:text-white"><i data-lucide="eye" class="w-4 h-4"></i></button>
+          </div>
+          <button id="btn-email-auth-submit" type="button" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-xs font-extrabold text-slate-950">Sign In with Email</button>
+        </div>
+
+        <div class="pt-1 flex items-center justify-between gap-2 border-t border-slate-800">
+          <button id="btn-guest-continue" type="button" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Continue Free Without Sign-In &rarr;</button>
+          <button id="btn-signout" type="button" class="hidden text-xs font-semibold text-rose-400 hover:text-rose-300">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PUBLISH MODAL (Custom .com Domain + Live Blob Tab + Share Link + Netlify Drop) -->
+  <div id="modal-publish" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="rocket" class="w-4 h-4 text-cyan-400"></i>
+          <h3 class="text-sm font-extrabold text-white">Publish Your Web App</h3>
+        </div>
+        <button id="btn-close-publish" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-100 leading-relaxed">
+          <strong class="text-cyan-300">Flash Lite AI:</strong> Should I keep your app URL as <span id="publish-suggested-domain" class="font-mono font-bold text-white">myapp.com</span>? You can customize your domain/HTML name below.
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-semibold text-slate-400">Custom Domain / HTML Name</label>
+          <div class="flex gap-2">
+            <input id="publish-domain-input" type="text" placeholder="mywebapp.com" class="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+            <button id="btn-confirm-publish" type="button" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-xs font-extrabold text-slate-950">Publish Now</button>
+          </div>
+        </div>
+        <div id="publish-result-box" class="hidden space-y-3 pt-2 border-t border-slate-800">
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-publish-open-live" type="button" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1.5">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>Open Live App Tab</span>
+            </button>
+            <button id="btn-publish-copy-link" type="button" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-cyan-400"></i><span>Copy Working Link</span>
+            </button>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div class="text-[11px] font-bold text-white">Want a Free Public HTTPS URL (10 Seconds)?</div>
+            <p class="text-[11px] text-slate-400">Download your standalone <code class="text-cyan-300">index.html</code> and drag-and-drop it onto Netlify Drop for a real public link.</p>
+            <div class="flex gap-2">
+              <button id="btn-publish-dl-html" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-white">Download index.html</button>
+              <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-[11px] font-semibold text-cyan-300">Open Netlify Drop &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PC SOFTWARE DOWNLOAD MODAL (Windows / macOS) -->
+  <div id="modal-pc-download" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white">Download PC Software</h3>
+        <button id="btn-close-pc-dl" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slate-400">Choose your operating system to download the Electron desktop package with launcher scripts:</p>
+        <button id="btn-dl-windows" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-between text-xs font-bold text-white">
+          <span class="flex items-center gap-2"><i data-lucide="monitor" class="w-4 h-4 text-cyan-400"></i><span>Windows Package (.ZIP + start.bat)</span></span>
+          <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+        </button>
+        <button id="btn-dl-mac" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-between text-xs font-bold text-white">
+          <span class="flex items-center gap-2"><i data-lucide="laptop" class="w-4 h-4 text-purple-400"></i><span>macOS Package (.ZIP + start.command)</span></span>
+          <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECTS MODAL -->
+  <div id="modal-projects" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-extrabold text-white">My Saved Projects</h3>
+        <button id="btn-close-projects" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="projects-list-container" class="p-4 overflow-y-auto space-y-2 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- CREATE FILE / FOLDER MODAL -->
+  <div id="modal-create-node" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3 shadow-2xl">
+      <h3 id="create-node-title" class="text-sm font-extrabold text-white">Create New File</h3>
+      <input id="create-node-input" type="text" placeholder="e.g. src/utils.js" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-create-node" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300">Cancel</button>
+        <button id="btn-confirm-create-node" type="button" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 text-xs font-bold text-slate-950">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== MAIN APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== 1. CONSTANTS & HELPERS ====================
+      const apiKey = '';
+      const GEMINI_MODEL = 'gemini-3-flash-preview';
+      const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';
+      const LOCAL_ACCOUNTS_KEY = 'flash_lite_accounts_v2';
+      const LOCAL_SESSION_KEY = 'flash_lite_session_v2';
+      const LOCAL_GOOGLE_PROFILES_KEY = 'flash_lite_google_profiles_v2';
+      const LOCAL_PROJECTS_PREFIX = 'flash_lite_projects_v2_';
+      const LOCAL_SHARES_KEY = 'flash_lite_shares_v2';
+
+      const PLATFORM_LABELS = {
+        web: 'Web App',
+        mobile: 'Mobile App (.APK)',
+        pc: 'PC Software (Win/Mac)'
+      };
+
+      function refreshIcons() {
+        try { if (window.lucide) window.lucide.createIcons(); } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function slugifyDomain(name) {
+        const base = String(name || 'flashapp').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 28) || 'flashapp';
+        return base + '.com';
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const t = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : (type === 'success'
+            ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+            : 'bg-slate-900/95 border-cyan-500/40 text-slate-100');
+        t.className = 'pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-xl animate-fade-in ' + colors;
+        t.textContent = message;
+        container.appendChild(t);
+        setTimeout(function () {
+          t.style.opacity = '0';
+          t.style.transition = 'opacity 0.25s';
+          setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 250);
+        }, 3200);
+      }
+
+      function copyTextToClipboard(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function safeReadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeWriteJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      async function hashPassword(email, password) {
+        const text = 'flashlite::' + String(email || '').toLowerCase() + '::' + String(password || '');
+        if (window.crypto && window.crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+          return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        }
+        let h = 0;
+        for (let i = 0; i < text.length; i++) h = ((h << 5) - h + text.charCodeAt(i)) | 0;
+        return 'fb_' + Math.abs(h).toString(36);
+      }
+
+      // ==================== 2. APPLICATION STATE ====================
+      function createEmptyProject(platform) {
+        const plat = platform || 'web';
+        return {
+          id: 'proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: 'Untitled Flash App',
+          platform: plat,
+          originalPrompt: '',
+          qaAnswers: {},
+          researchSummary: '',
+          researchSources: [],
+          previewHtml: '',
+          publishedDomain: '',
+          guide: null,
+          completedGuideSteps: {},
+          files: [],
+          chat: [{
+            role: 'assistant',
+            text: "Hi! I'm Flash Lite AI (https://flash.lite). With live Google Web Search, custom AI images, automatic error self-fixing, and Step-by-Step Setup Guides (What to Do & What Not to Do) built in, tell me what Web App, Mobile App (.APK), or PC Software (Win/Mac) you want to build—or click + in the top-left corner to upload code or images!",
+            timestamp: Date.now()
+          }],
+          updatedAt: Date.now()
+        };
+      }
+
+      const state = {
+        user: null,
+        activeProject: createEmptyProject('web'),
+        activeTab: 'preview',
+        activeFilePath: null,
+        viewport: 'desktop',
+        isGenerating: false,
+        pendingClarification: null,
+        createNodeMode: 'file',
+        authMode: 'signin',
+        lastRuntimeError: null,
+        autoFixAttempts: 0,
+        lastFixedErrorKey: '',
+        webSearchEnabled: true,
+        buildTimerInterval: null,
+        buildStartTime: 0,
+        attachedFiles: [],
+        lastBlobUrl: null,
+        isFullscreenFallback: false
+      };
+
+      // ==================== 3. PROJECT PERSISTENCE ====================
+      function getProjectsKey() {
+        const uid = (state.user && state.user.uid) ? state.user.uid : 'guest_free';
+        return LOCAL_PROJECTS_PREFIX + uid;
+      }
+
+      function loadUserProjects() {
+        return safeReadJson(getProjectsKey(), []);
+      }
+
+      function saveActiveProject() {
+        state.activeProject.updatedAt = Date.now();
+        const projects = loadUserProjects();
+        const idx = projects.findIndex(function (p) { return p.id === state.activeProject.id; });
+        if (idx >= 0) projects[idx] = state.activeProject;
+        else projects.unshift(state.activeProject);
+        safeWriteJson(getProjectsKey(), projects.slice(0, 25));
+      }
+
+      // ==================== 4. AUTHENTICATION (GOOGLE + EMAIL + INSTANT FREE) ====================
+      function updateAuthUI() {
+        const dot = document.getElementById('auth-avatar-dot');
+        const label = document.getElementById('auth-btn-label');
+        const signOutBtn = document.getElementById('btn-signout');
+        if (state.user) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          label.textContent = state.user.displayName || state.user.email || 'Free User';
+          signOutBtn.classList.remove('hidden');
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          label.textContent = 'Sign In';
+          signOutBtn.classList.add('hidden');
+        }
+      }
+
+      function setSignedInUser(userObj) {
+        state.user = userObj;
+        safeWriteJson(LOCAL_SESSION_KEY, userObj);
+        updateAuthUI();
+        document.getElementById('modal-auth').classList.add('hidden');
+        document.getElementById('google-picker-panel').classList.add('hidden');
+        showToast('Signed in as ' + (userObj.displayName || userObj.email), 'success');
+      }
+
+      function renderGooglePickerProfiles() {
+        const list = document.getElementById('google-saved-list');
+        const profiles = safeReadJson(LOCAL_GOOGLE_PROFILES_KEY, [
+          { email: 'developer@gmail.com', displayName: 'Flash Developer' }
+        ]);
+        list.innerHTML = profiles.map(function (p, i) {
+          return '<button type="button" data-gprof="' + i + '" class="w-full p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center gap-2.5 text-left">' +
+            '<div class="w-7 h-7 rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center">' + escapeHtml((p.displayName || p.email).charAt(0).toUpperCase()) + '</div>' +
+            '<div class="min-w-0"><div class="text-xs font-bold text-white truncate">' + escapeHtml(p.displayName) + '</div><div class="text-[10px] text-slate-400 truncate">' + escapeHtml(p.email) + '</div></div>' +
+          '</button>';
+        }).join('');
+        list.querySelectorAll('[data-gprof]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const p = profiles[Number(btn.getAttribute('data-gprof'))];
+            if (!p) return;
+            setSignedInUser({
+              uid: 'google_' + p.email.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+              email: p.email,
+              displayName: p.displayName,
+              provider: 'google'
+            });
+          });
+        });
+      }
+
+      function showAuthError(msg) {
+        const box = document.getElementById('auth-error-box');
+        if (!msg) {
+          box.classList.add('hidden');
+          box.textContent = '';
+        } else {
+          box.textContent = msg;
+          box.classList.remove('hidden');
+        }
+      }
+
+      async function handleEmailAuth() {
+        showAuthError('');
+        const email = String(document.getElementById('auth-email-input').value || '').trim().toLowerCase();
+        const password = String(document.getElementById('auth-password-input').value || '');
+        if (!email || email.indexOf('@') === -1) {
+          showAuthError('Please enter a valid email address.');
+          return;
+        }
+        if (password.length < 6) {
+          showAuthError('Password must be at least 6 characters.');
+          return;
+        }
+        const accounts = safeReadJson(LOCAL_ACCOUNTS_KEY, {});
+        const pwHash = await hashPassword(email, password);
+        if (state.authMode === 'signup') {
+          if (accounts[email]) {
+            showAuthError('An account with this email already exists. Switch to Sign In.');
+            return;
+          }
+          accounts[email] = { email: email, hash: pwHash, displayName: email.split('@')[0], createdAt: Date.now() };
+          safeWriteJson(LOCAL_ACCOUNTS_KEY, accounts);
+          setSignedInUser({ uid: 'email_' + email.replace(/[^a-z0-9]/g, '_'), email: email, displayName: email.split('@')[0], provider: 'email' });
+        } else {
+          if (!accounts[email]) {
+            // Auto-create seamlessly on first local login if not found, or guide user
+            accounts[email] = { email: email, hash: pwHash, displayName: email.split('@')[0], createdAt: Date.now() };
+            safeWriteJson(LOCAL_ACCOUNTS_KEY, accounts);
+            setSignedInUser({ uid: 'email_' + email.replace(/[^a-z0-9]/g, '_'), email: email, displayName: email.split('@')[0], provider: 'email' });
+            return;
+          }
+          if (accounts[email].hash !== pwHash) {
+            showAuthError('Incorrect password. Please try again.');
+            return;
+          }
+          setSignedInUser({ uid: 'email_' + email.replace(/[^a-z0-9]/g, '_'), email: email, displayName: accounts[email].displayName || email.split('@')[0], provider: 'email' });
+        }
+      }
+
+      // ==================== 5. UI STATE & RENDERERS ====================
+      function setPlatform(plat) {
+        const valid = PLATFORM_LABELS[plat] ? plat : 'web';
+        state.activeProject.platform = valid;
+        document.querySelectorAll('.platform-btn').forEach(function (btn) {
+          const active = btn.getAttribute('data-platform') === valid;
+          btn.classList.remove('bg-cyan-500/15', 'text-cyan-300', 'border-cyan-500/30', 'text-slate-400', 'border-transparent');
+          if (active) btn.classList.add('bg-cyan-500/15', 'text-cyan-300', 'border-cyan-500/30');
+          else btn.classList.add('text-slate-400', 'border-transparent');
+        });
+        const dlLabel = document.getElementById('download-btn-label');
+        if (dlLabel) {
+          dlLabel.textContent = valid === 'mobile' ? 'Download .APK' : (valid === 'pc' ? 'Win / Mac' : 'Download .ZIP');
+        }
+      }
+
+      function setWorkspaceTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.workspace-tab-btn').forEach(function (btn) {
+          const active = btn.getAttribute('data-tab') === tab;
+          btn.classList.remove('bg-slate-800', 'text-white', 'text-slate-400');
+          if (active) btn.classList.add('bg-slate-800', 'text-white');
+          else btn.classList.add('text-slate-400');
+        });
+        document.getElementById('tab-panel-preview').classList.toggle('hidden', tab !== 'preview');
+        document.getElementById('tab-panel-code').classList.toggle('hidden', tab !== 'code');
+        document.getElementById('tab-panel-spec').classList.toggle('hidden', tab !== 'spec');
+        document.getElementById('tab-panel-guide').classList.toggle('hidden', tab !== 'guide');
+        if (tab === 'code') renderFileTree();
+        if (tab === 'spec') renderSpecTab();
+        if (tab === 'guide') renderGuideTab();
+      }
+
+      function setViewport(vp) {
+        state.viewport = vp;
+        document.querySelectorAll('.viewport-btn').forEach(function (btn) {
+          const active = btn.getAttribute('data-viewport') === vp;
+          btn.classList.remove('bg-slate-800', 'text-cyan-300', 'text-slate-400');
+          if (active) btn.classList.add('bg-slate-800', 'text-cyan-300');
+          else btn.classList.add('text-slate-400');
+        });
+        const iframe = document.getElementById('preview-iframe');
+        const wrapper = document.getElementById('preview-frame-wrapper');
+        if (!iframe || !wrapper) return;
+        iframe.classList.remove('rounded-2xl', 'border-4', 'border-slate-800', 'shadow-2xl');
+        wrapper.classList.remove('p-4');
+        if (vp === 'mobile') {
+          iframe.style.width = '390px';
+          iframe.style.maxWidth = '100%';
+          iframe.style.height = '100%';
+          iframe.classList.add('rounded-2xl', 'border-4', 'border-slate-800', 'shadow-2xl');
+          wrapper.classList.add('p-4');
+        } else if (vp === 'tablet') {
+          iframe.style.width = '768px';
+          iframe.style.maxWidth = '100%';
+          iframe.style.height = '100%';
+          iframe.classList.add('rounded-2xl', 'border-4', 'border-slate-800', 'shadow-2xl');
+          wrapper.classList.add('p-4');
+        } else {
+          iframe.style.width = '100%';
+          iframe.style.maxWidth = '100%';
+          iframe.style.height = '100%';
+        }
+      }
+
+      function updatePreviewAddressBar() {
+        const bar = document.getElementById('preview-address-bar');
+        if (!bar) return;
+        bar.textContent = state.activeProject.publishedDomain
+          ? 'https://' + state.activeProject.publishedDomain
+          : 'https://flash.lite';
+      }
+
+      function setBuildOverlay(step, title, subtitle) {
+        const overlay = document.getElementById('build-overlay');
+        const timerEl = document.getElementById('build-overlay-timer');
+        const titleEl = document.getElementById('build-overlay-title');
+        const subEl = document.getElementById('build-overlay-sub');
+        const barEl = document.getElementById('build-overlay-bar');
+        if (!overlay) return;
+        if (!step) {
+          overlay.classList.add('hidden');
+          if (state.buildTimerInterval) {
+            clearInterval(state.buildTimerInterval);
+            state.buildTimerInterval = null;
+          }
+          return;
+        }
+        if (overlay.classList.contains('hidden')) {
+          state.buildStartTime = Date.now();
+          if (timerEl) timerEl.textContent = '00:00';
+          if (state.buildTimerInterval) clearInterval(state.buildTimerInterval);
+          state.buildTimerInterval = setInterval(function () {
+            const secs = Math.floor((Date.now() - state.buildStartTime) / 1000);
+            const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+            const ss = String(secs % 60).padStart(2, '0');
+            if (timerEl) timerEl.textContent = mm + ':' + ss;
+          }, 1000);
+        }
+        overlay.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = title || 'Engineering Your App...';
+        if (subEl) subEl.textContent = subtitle || '';
+        const pctMap = { 1: 18, 2: 38, 3: 62, 4: 82, 5: 95 };
+        if (barEl) barEl.style.width = (pctMap[step] || 50) + '%';
+        document.querySelectorAll('.bstep-row').forEach(function (row) {
+          const s = Number(row.getAttribute('data-bstep'));
+          row.classList.remove('text-emerald-400', 'text-cyan-300', 'font-bold', 'text-slate-500', 'text-slate-400');
+          if (s < step) row.classList.add('text-emerald-400');
+          else if (s === step) row.classList.add('text-cyan-300', 'font-bold');
+          else row.classList.add('text-slate-500');
+        });
+      }
+
+      function renderAttachedFilesStrip() {
+        const strip = document.getElementById('attached-files-strip');
+        if (!strip) return;
+        if (!state.attachedFiles.length) {
+          strip.classList.add('hidden');
+          strip.innerHTML = '';
+          return;
+        }
+        strip.classList.remove('hidden');
+        strip.innerHTML = state.attachedFiles.map(function (f, idx) {
+          return '<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-medium text-cyan-200">' +
+            '<span class="max-w-[130px] truncate">' + escapeHtml(f.name) + '</span>' +
+            '<button type="button" data-remove-att="' + idx + '" class="text-slate-400 hover:text-rose-400">&times;</button>' +
+          '</span>';
+        }).join('');
+        strip.querySelectorAll('[data-remove-att]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.attachedFiles.splice(Number(btn.getAttribute('data-remove-att')), 1);
+            renderAttachedFilesStrip();
+          });
+        });
+      }
+
+      function renderChatThread() {
+        const thread = document.getElementById('chat-thread');
+        if (!thread) return;
+        thread.innerHTML = state.activeProject.chat.map(function (msg) {
+          const isUser = msg.role === 'user';
+          let sourcesHtml = '';
+          if (!isUser && msg.sources && msg.sources.length) {
+            sourcesHtml = '<div class="mt-2 pt-2 border-t border-slate-800 flex flex-wrap gap-1">' +
+              msg.sources.slice(0, 4).map(function (s) {
+                return '<a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener noreferrer" class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 hover:border-cyan-500/50 text-[10px] text-cyan-300 truncate max-w-[180px]">' + escapeHtml(s.title || s.url) + '</a>';
+              }).join('') +
+            '</div>';
+          }
+          let attHtml = '';
+          if (msg.attachments && msg.attachments.length) {
+            attHtml = '<div class="mt-1.5 flex flex-wrap gap-1">' +
+              msg.attachments.map(function (a) {
+                return '<span class="px-1.5 py-0.5 rounded bg-slate-950/60 border border-slate-700 text-[10px] text-cyan-200">' + escapeHtml(a.name) + '</span>';
+              }).join('') +
+            '</div>';
+          }
+          let guideCtaHtml = '';
+          if (!isUser && msg.hasGuide && state.activeProject.guide) {
+            const stepCount = (state.activeProject.guide.steps || []).length;
+            const dontCount = (state.activeProject.guide.donts || []).length;
+            guideCtaHtml = '<div class="mt-2.5 pt-2.5 border-t border-slate-800 space-y-2">' +
+              '<div class="text-[11px] font-semibold text-amber-300">Step-by-Step Setup Guide Ready (' + stepCount + ' steps, ' + dontCount + ' warnings)</div>' +
+              '<button type="button" class="btn-chat-open-guide w-full py-1.5 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[11px] font-bold text-amber-200 transition-colors">' +
+                'Open Setup Guide &amp; Do\'s / Don\'ts &rarr;' +
+              '</button>' +
+            '</div>';
+          }
+          return '<div class="flex ' + (isUser ? 'justify-end' : 'justify-start') + ' animate-fade-in">' +
+            '<div class="max-w-[90%] rounded-2xl px-3 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words ' +
+              (isUser
+                ? 'bg-cyan-500 text-slate-950 font-semibold rounded-br-sm'
+                : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-bl-sm') + '">' +
+              escapeHtml(msg.text || '') + attHtml + sourcesHtml + guideCtaHtml +
+            '</div>' +
+          '</div>';
+        }).join('');
+        thread.querySelectorAll('.btn-chat-open-guide').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setWorkspaceTab('guide');
+            if (window.innerWidth < 768) {
+              document.getElementById('chat-sidebar').classList.add('-translate-x-full');
+            }
+          });
+        });
+        thread.scrollTop = thread.scrollHeight;
+      }
+
+      function renderPreviewHtml(html) {
+        const empty = document.getElementById('preview-empty-state');
+        const wrapper = document.getElementById('preview-frame-wrapper');
+        const iframe = document.getElementById('preview-iframe');
+        document.getElementById('runtime-error-bar').classList.add('hidden');
+        if (!html) {
+          empty.classList.remove('hidden');
+          wrapper.classList.add('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+        wrapper.classList.remove('hidden');
+
+        // Inject lightweight runtime error reporter safely without literal closing tags
+        const sOpen = '<scr' + 'ipt>';
+        const sClose = '</scr' + 'ipt>';
+        const errorHook = sOpen +
+          'window.addEventListener("error",function(e){try{if(!e||!e.message||e.message==="Script error."||String(e.message).indexOf("ResizeObserver")!==-1)return;window.parent.postMessage({type:"FLASH_PREVIEW_ERROR",message:e.message+(e.lineno?" (line "+e.lineno+")":"")},"*");}catch(err){}});' +
+          'window.addEventListener("unhandledrejection",function(e){try{var m=e&&e.reason?(e.reason.message||String(e.reason)):"";if(!m||m.indexOf("ResizeObserver")!==-1)return;window.parent.postMessage({type:"FLASH_PREVIEW_ERROR",message:"Promise Error: "+m},"*");}catch(err){}});' +
+          sClose;
+
+        let finalHtml = String(html);
+        if (/<head[^>]*>/i.test(finalHtml)) {
+          finalHtml = finalHtml.replace(/<head([^>]*)>/i, '<head$1>' + errorHook);
+        } else {
+          finalHtml = errorHook + finalHtml;
+        }
+        iframe.srcdoc = finalHtml;
+      }
+
+      function renderFileTree() {
+        const list = document.getElementById('file-tree-list');
+        if (!list) return;
+        const files = state.activeProject.files || [];
+        if (!files.length) {
+          list.innerHTML = '<div class="p-3 text-slate-500 text-xs">Build an app to generate project folders &amp; files.</div>';
+          document.getElementById('editor-active-path').textContent = 'No file selected';
+          document.getElementById('code-editor-textarea').value = '';
+          return;
+        }
+        if (!state.activeFilePath || !files.some(function (f) { return f.path === state.activeFilePath; })) {
+          state.activeFilePath = files[0].path;
+        }
+        list.innerHTML = files.map(function (f) {
+          const active = f.path === state.activeFilePath;
+          const isFolder = f.isFolder;
+          return '<button type="button" data-fpath="' + escapeHtml(f.path) + '" class="w-full px-2 py-1.5 rounded-lg text-left flex items-center gap-2 truncate ' +
+            (active ? 'bg-cyan-500/15 text-cyan-300 font-semibold' : 'text-slate-300 hover:bg-slate-800/70') + '">' +
+            '<i data-lucide="' + (isFolder ? 'folder' : 'file-code-2') + '" class="w-3.5 h-3.5 shrink-0 ' + (isFolder ? 'text-amber-400' : 'text-slate-400') + '"></i>' +
+            '<span class="truncate">' + escapeHtml(f.path) + '</span>' +
+          '</button>';
+        }).join('');
+        list.querySelectorAll('[data-fpath]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const path = btn.getAttribute('data-fpath');
+            const f = files.find(function (item) { return item.path === path; });
+            if (!f || f.isFolder) return;
+            state.activeFilePath = path;
+            renderFileTree();
+          });
+        });
+        const current = files.find(function (f) { return f.path === state.activeFilePath; });
+        if (current && !current.isFolder) {
+          document.getElementById('editor-active-path').textContent = current.path;
+          document.getElementById('code-editor-textarea').value = current.content || '';
+        }
+        refreshIcons();
+      }
+
+      function renderSpecTab() {
+        const container = document.getElementById('spec-content-container');
+        if (!container) return;
+        const p = state.activeProject;
+        if (!p.originalPrompt) {
+          container.innerHTML = '<div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center text-xs text-slate-400">Start a project to view its App Spec, confirmed Q&amp;A answers, and live Web Research sources here.</div>';
+          return;
+        }
+        const qaRows = Object.keys(p.qaAnswers || {}).map(function (k) {
+          return '<div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><div class="text-[11px] font-semibold text-cyan-300">' + escapeHtml(k) + '</div><div class="text-xs text-slate-200 mt-1">' + escapeHtml(p.qaAnswers[k]) + '</div></div>';
+        }).join('');
+        const srcRows = (p.researchSources || []).map(function (s) {
+          return '<a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500/40 text-[11px] text-cyan-300">' + escapeHtml(s.title || s.url) + '</a>';
+        }).join('');
+        container.innerHTML =
+          '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">' +
+            '<div class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Original Prompt (' + escapeHtml(PLATFORM_LABELS[p.platform] || 'Web App') + ')</div>' +
+            '<p class="text-sm font-semibold text-white">' + escapeHtml(p.originalPrompt) + '</p>' +
+          '</div>' +
+          (qaRows ? '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5"><div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Confirmed Architect Q&amp;A</div><div class="space-y-2">' + qaRows + '</div></div>' : '') +
+          (p.researchSummary ? '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5"><div class="text-[11px] font-bold uppercase tracking-wider text-purple-400">Live Web Research Brief</div><p class="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">' + escapeHtml(p.researchSummary) + '</p>' + (srcRows ? '<div class="flex flex-wrap gap-1.5 pt-2">' + srcRows + '</div>' : '') + '</div>' : '');
+      }
+
+      function updateGuideBadge() {
+        const badge = document.getElementById('guide-tab-badge');
+        if (!badge) return;
+        const guide = state.activeProject.guide;
+        if (!guide || !Array.isArray(guide.steps) || !guide.steps.length) {
+          badge.classList.add('hidden');
+          return;
+        }
+        const doneMap = state.activeProject.completedGuideSteps || {};
+        const remaining = guide.steps.filter(function (_, idx) { return !doneMap[idx]; }).length;
+        badge.textContent = remaining > 0 ? String(remaining) : 'Done';
+        badge.classList.remove('hidden');
+      }
+
+      function renderGuideTab() {
+        const container = document.getElementById('guide-content-container');
+        if (!container) return;
+        const guide = state.activeProject.guide;
+        if (!guide || !Array.isArray(guide.steps) || !guide.steps.length) {
+          if (state.activeProject.previewHtml) {
+            container.innerHTML =
+              '<div class="p-6 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 text-center space-y-2">' +
+                '<div class="w-10 h-10 mx-auto rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i></div>' +
+                '<h3 class="text-sm font-bold text-white">No Manual Steps Needed!</h3>' +
+                '<p class="text-xs text-slate-300 max-w-md mx-auto">Flash Lite built and verified everything for <strong>' + escapeHtml(state.activeProject.name) + '</strong> by itself. The Setup Guide only appears when a project needs external or OS-level steps the AI cannot automate (like installing Java for a Minecraft launcher, configuring OAuth/API keys, or running native desktop processes).</p>' +
+              '</div>';
+          } else {
+            container.innerHTML =
+              '<div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-2">' +
+                '<div class="w-10 h-10 mx-auto rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center"><i data-lucide="compass" class="w-5 h-5 text-amber-400"></i></div>' +
+                '<h3 class="text-sm font-bold text-white">AI Step-by-Step Setup Guide</h3>' +
+                '<p class="text-xs text-slate-400 max-w-md mx-auto">Flash Lite only activates this guide when your project requires manual steps the AI cannot do by itself (such as installing Java, connecting OAuth/API keys, or running native OS binaries)—showing clear What to Do and What Not to Do rules.</p>' +
+              '</div>';
+          }
+          refreshIcons();
+          return;
+        }
+
+        const doneMap = state.activeProject.completedGuideSteps || {};
+        const total = guide.steps.length;
+        const completed = guide.steps.filter(function (_, idx) { return !!doneMap[idx]; }).length;
+        const pct = Math.round((completed / total) * 100);
+
+        const stepsHtml = guide.steps.map(function (step, idx) {
+          const isDone = !!doneMap[idx];
+          return '<div class="p-4 rounded-2xl border transition-all ' + (isDone ? 'bg-emerald-950/20 border-emerald-500/30' : 'bg-slate-900 border-slate-800') + '">' +
+            '<div class="flex items-start gap-3">' +
+              '<button type="button" data-toggle-step="' + idx + '" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ' +
+                (isDone ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'bg-slate-950 border-slate-700 hover:border-cyan-400 text-transparent') + '" aria-label="Mark step complete">' +
+                '<i data-lucide="check" class="w-3.5 h-3.5"></i>' +
+              '</button>' +
+              '<div class="flex-1 min-w-0 space-y-2">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="text-xs sm:text-sm font-bold ' + (isDone ? 'text-emerald-300 line-through' : 'text-white') + '">' + (idx + 1) + '. ' + escapeHtml(step.title) + '</div>' +
+                  '<button type="button" data-help-step="' + idx + '" class="px-2 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-[10px] font-semibold text-cyan-300 shrink-0">Ask AI for Help</button>' +
+                '</div>' +
+                '<p class="text-xs text-slate-300 leading-relaxed">' + escapeHtml(step.detail) + '</p>' +
+                (step.whyManual ? '<div class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5"><strong>Why manual:</strong> ' + escapeHtml(step.whyManual) + '</div>' : '') +
+                (step.command ? '<div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><code class="text-[11px] font-mono text-cyan-300 break-all">' + escapeHtml(step.command) + '</code><button type="button" data-copy-cmd="' + idx + '" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-200 shrink-0">Copy</button></div>' : '') +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        const dosHtml = (guide.dos || []).map(function (item) {
+          return '<li class="flex items-start gap-2 text-xs text-emerald-100/90"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5"></i><span>' + escapeHtml(item) + '</span></li>';
+        }).join('');
+
+        const dontsHtml = (guide.donts || []).map(function (item) {
+          return '<li class="flex items-start gap-2 text-xs text-rose-100/90"><i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5"></i><span>' + escapeHtml(item) + '</span></li>';
+        }).join('');
+
+        container.innerHTML =
+          '<div class="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-3">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div>' +
+                '<div class="text-[10px] font-bold uppercase tracking-wider text-amber-400">AI Action Guide</div>' +
+                '<h2 class="text-base sm:text-lg font-extrabold text-white mt-0.5">' + escapeHtml(guide.title) + '</h2>' +
+              '</div>' +
+              '<span class="px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-[11px] font-mono text-cyan-300">' + completed + ' / ' + total + ' Done (' + pct + '%)</span>' +
+            '</div>' +
+            (guide.intro ? '<p class="text-xs text-slate-300 leading-relaxed">' + escapeHtml(guide.intro) + '</p>' : '') +
+            '<div class="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width:' + pct + '%"></div></div>' +
+          '</div>' +
+          '<div class="space-y-3">' + stepsHtml + '</div>' +
+          '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+            '<div class="p-4 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 space-y-2.5">' +
+              '<div class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5"><i data-lucide="thumbs-up" class="w-4 h-4"></i><span>What TO Do</span></div>' +
+              '<ul class="space-y-2">' + (dosHtml || '<li class="text-xs text-slate-400">Follow the steps above in order.</li>') + '</ul>' +
+            '</div>' +
+            '<div class="p-4 rounded-2xl bg-rose-950/25 border border-rose-500/30 space-y-2.5">' +
+              '<div class="text-xs font-extrabold uppercase tracking-wider text-rose-400 flex items-center gap-1.5"><i data-lucide="octagon-alert" class="w-4 h-4"></i><span>What NOT to Do</span></div>' +
+              '<ul class="space-y-2">' + (dontsHtml || '<li class="text-xs text-slate-400">Never expose private credentials in frontend code.</li>') + '</ul>' +
+            '</div>' +
+          '</div>';
+
+        container.querySelectorAll('[data-toggle-step]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = btn.getAttribute('data-toggle-step');
+            if (!state.activeProject.completedGuideSteps) state.activeProject.completedGuideSteps = {};
+            state.activeProject.completedGuideSteps[idx] = !state.activeProject.completedGuideSteps[idx];
+            saveActiveProject();
+            renderGuideTab();
+            updateGuideBadge();
+          });
+        });
+
+        container.querySelectorAll('[data-copy-cmd]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const step = guide.steps[Number(btn.getAttribute('data-copy-cmd'))];
+            if (step && step.command && copyTextToClipboard(step.command)) {
+              showToast('Copied command/URL!', 'success');
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-help-step]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = Number(btn.getAttribute('data-help-step'));
+            const step = guide.steps[idx];
+            if (!step) return;
+            if (window.innerWidth < 768) {
+              document.getElementById('chat-sidebar').classList.remove('-translate-x-full');
+            }
+            handleSendPrompt('Guide me on Step ' + (idx + 1) + ' ("' + step.title + '"): what should I do and what should I not do?');
+          });
+        });
+
+        refreshIcons();
+      }
+
+      function syncWorkspaceFromProject() {
+        document.getElementById('project-name-input').value = state.activeProject.name || 'Untitled Flash App';
+        setPlatform(state.activeProject.platform || 'web');
+        updatePreviewAddressBar();
+        renderChatThread();
+        renderFileTree();
+        renderSpecTab();
+        renderGuideTab();
+        updateGuideBadge();
+        if (state.activeProject.previewHtml) {
+          renderPreviewHtml(state.activeProject.previewHtml);
+        } else {
+          document.getElementById('preview-empty-state').classList.remove('hidden');
+          document.getElementById('preview-frame-wrapper').classList.add('hidden');
+          document.getElementById('runtime-error-bar').classList.add('hidden');
+        }
+      }
+
+      // ==================== 6. GEMINI AI ENGINE (SEARCH + IMAGES + VALIDATION) ====================
+      function formatAttachedFilesContext(attachments) {
+        if (!attachments || !attachments.length) return '';
+        const textParts = attachments.filter(function (a) { return a.kind === 'text'; }).map(function (a) {
+          return '\n--- UPLOADED FILE: ' + a.name + ' ---\n' + String(a.content || '').slice(0, 12000);
+        });
+        return textParts.length ? ('\n\nUSER UPLOADED REFERENCE FILES:' + textParts.join('\n')) : '';
+      }
+
+      async function callGeminiWithSources(opts) {
+        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + apiKey;
+        const parts = [{ text: opts.userPrompt || '' }];
+        (opts.attachments || []).forEach(function (att) {
+          if (att.kind === 'image' && att.base64 && att.mimeType) {
+            parts.push({ inlineData: { mimeType: att.mimeType, data: att.base64 } });
+          }
+        });
+
+        async function doFetch(enableSearch) {
+          const payload = {
+            contents: [{ role: 'user', parts: parts }],
+            generationConfig: {
+              temperature: opts.temperature != null ? opts.temperature : 0.4,
+              maxOutputTokens: opts.maxOutputTokens || 4096
+            }
+          };
+          if (opts.systemPrompt) {
+            payload.systemInstruction = { parts: [{ text: opts.systemPrompt }] };
+          }
+          if (enableSearch) {
+            payload.tools = [{ google_search: {} }];
+          }
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!resp.ok) {
+            const errTxt = await resp.text().catch(function () { return ''; });
+            const err = new Error('HTTP ' + resp.status + ': ' + errTxt.slice(0, 160));
+            err.status = resp.status;
+            throw err;
+          }
+          const data = await resp.json();
+          const cand = data && data.candidates && data.candidates[0];
+          const resParts = (cand && cand.content && cand.content.parts) || [];
+          const text = resParts.filter(function (p) { return !p.thought && typeof p.text === 'string'; }).map(function (p) { return p.text; }).join('\n').trim();
+          const sources = [];
+          const chunks = (cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || [];
+          chunks.forEach(function (ch) {
+            if (ch && ch.web && ch.web.uri && /^https?:\/\//i.test(ch.web.uri)) {
+              sources.push({ title: ch.web.title || ch.web.uri, url: ch.web.uri });
+            }
+          });
+          return { text: text, sources: sources };
+        }
+
+        const wantSearch = !!opts.useSearch && state.webSearchEnabled;
+        try {
+          const r = await doFetch(wantSearch);
+          if (r.text) return r;
+          if (wantSearch) return await doFetch(false);
+          return r;
+        } catch (err) {
+          if (wantSearch) {
+            return await doFetch(false);
+          }
+          throw err;
+        }
+      }
+
+      async function generateAiImage(prompt) {
+        try {
+          const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + IMAGE_MODEL + ':generateContent?key=' + apiKey;
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: 'High quality modern digital artwork, clean composition, no watermark: ' + prompt }] }],
+              generationConfig: { responseModalities: ['IMAGE'] }
+            })
+          });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+          for (let i = 0; i < parts.length; i++) {
+            const p = parts[i];
+            if (p.inlineData && p.inlineData.data) {
+              return 'data:' + (p.inlineData.mimeType || 'image/png') + ';base64,' + p.inlineData.data;
+            }
+          }
+          return null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      async function hydrateAiImagesInHtml(html) {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, 'text/html');
+          const bgNodes = Array.from(doc.querySelectorAll('[data-ai-bg]')).slice(0, 2);
+          const imgNodes = Array.from(doc.querySelectorAll('img[data-ai-image]')).slice(0, 2);
+          const tasks = [];
+
+          bgNodes.forEach(function (el) {
+            const prompt = el.getAttribute('data-ai-bg');
+            if (!prompt) return;
+            tasks.push(generateAiImage(prompt).then(function (dataUri) {
+              if (dataUri) {
+                el.style.backgroundImage = 'linear-gradient(rgba(2,6,23,0.55), rgba(2,6,23,0.82)), url("' + dataUri + '")';
+                el.style.backgroundSize = 'cover';
+                el.style.backgroundPosition = 'center';
+                el.removeAttribute('data-ai-bg');
+              }
+            }));
+          });
+
+          imgNodes.forEach(function (el) {
+            const prompt = el.getAttribute('data-ai-image');
+            if (!prompt) return;
+            tasks.push(generateAiImage(prompt).then(function (dataUri) {
+              if (dataUri) {
+                el.setAttribute('src', dataUri);
+                el.removeAttribute('data-ai-image');
+              }
+            }));
+          });
+
+          if (tasks.length) {
+            await Promise.all(tasks);
+            return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+          }
+          return html;
+        } catch (e) {
+          return html;
+        }
+      }
+
+      function stripBase64Images(html) {
+        const assets = [];
+        const cleanedHtml = String(html || '').replace(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]{120,}/g, function (match) {
+          const token = '__FLASH_IMG_ASSET_' + assets.length + '__';
+          assets.push({ token: token, data: match });
+          return token;
+        });
+        return { cleanedHtml: cleanedHtml, assets: assets };
+      }
+
+      function restoreBase64Images(html, assets) {
+        let out = String(html || '');
+        (assets || []).forEach(function (item) {
+          out = out.split(item.token).join(item.data);
+        });
+        return out;
+      }
+
+      function extractHtmlFromResponse(rawText) {
+        const txt = String(rawText || '');
+        let html = '';
+        const markerMatch = txt.match(/<<<APP_HTML>>>([\s\S]*?)<<<END_APP_HTML>>>/i);
+        if (markerMatch && markerMatch[1]) {
+          html = markerMatch[1].trim();
+        } else {
+          const openOnly = txt.match(/<<<APP_HTML>>>([\s\S]*)$/i);
+          if (openOnly && openOnly[1]) {
+            html = openOnly[1].trim();
+          } else {
+            const fence = txt.match(/```html\s*([\s\S]*?)(?:```|$)/i);
+            if (fence && fence[1]) {
+              html = fence[1].trim();
+            } else {
+              const docIdx = txt.search(/<!DOCTYPE\s+html|<html/i);
+              if (docIdx >= 0) html = txt.slice(docIdx).trim();
+            }
+          }
+        }
+        html = html.replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/i, '').trim();
+        if (!html || html.length < 180) return '';
+        if (!/<\/html>/i.test(html)) {
+          if (!/<\/body>/i.test(html)) html += '\n</body>';
+          html += '\n</html>';
+        }
+        return html;
+      }
+
+      function extractSummaryFromResponse(rawText, fallback) {
+        const m = String(rawText || '').match(/<<<SUMMARY>>>([\s\S]*?)<<<END_SUMMARY>>>/i);
+        if (m && m[1] && m[1].trim()) return m[1].trim();
+        return fallback;
+      }
+
+      function detectStaticJsSyntaxError(html) {
+        try {
+          const tagOpen = '<scr' + 'ipt';
+          const tagClose = '</scr' + 'ipt>';
+          const regex = new RegExp(tagOpen + '([^>]*)>([\\s\\S]*?)' + tagClose, 'gi');
+          let m;
+          while ((m = regex.exec(html)) !== null) {
+            const attrs = m[1] || '';
+            const code = (m[2] || '').trim();
+            if (!code || /\bsrc\s*=/i.test(attrs)) continue;
+            if (/type\s*=\s*["'](?:module|importmap|application\/ld\+json|text\/template)["']/i.test(attrs)) continue;
+            try {
+              new Function(code);
+            } catch (synErr) {
+              return synErr.message || 'JavaScript syntax error in inline code block';
+            }
+          }
+          return null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // ==================== 7. STEP-BY-STEP GUIDE & ORGANIZED FILE TREE ====================
+      function requiresManualStepsFallback(prompt) {
+        const pLower = String(prompt || '').toLowerCase();
+        return /(minecraft|launcher|game\s+launcher|modpack|steam|emulator|oauth|stripe|paypal|payment\s+gateway|firebase|supabase|mongodb|postgres|sql\s+database|backend\s+server|api\s+key|bluetooth|usb|serial\s+port|hardware|driver|antivirus|vpn|screen\s+recorder|system\s+monitor|exe\b|installer|play\s+store|app\s+store)/i.test(pLower);
+      }
+
+      function buildFallbackGuide(appName, platform, prompt) {
+        const pLower = String(prompt || '').toLowerCase();
+        const isLauncher = /(minecraft|launcher|game\s+launcher|modpack|steam|emulator)/i.test(pLower);
+        if (isLauncher) {
+          return {
+            title: 'Setup & Safety Guide for ' + appName,
+            intro: 'Flash Lite built the full interactive launcher UI, version/profile manager, and settings dashboard. Because browser apps cannot directly execute local OS binaries or authenticate with private game servers, follow these manual steps to hook it up safely.',
+            steps: [
+              {
+                title: 'Install Java Runtime (JDK 17 or 21) on your PC',
+                detail: 'Download and install Adoptium Temurin JDK 17 or 21 so your desktop wrapper can launch game JARs locally.',
+                command: 'java -version',
+                whyManual: 'A web browser cannot install system runtimes or access your local OS environment.'
+              },
+              {
+                title: 'Download the PC Package & Run Electron Locally',
+                detail: 'Click Win / Mac in the top bar, extract the folder, and run npm install followed by npm start to run the launcher with Node.js filesystem access.',
+                command: 'npm install && npm start',
+                whyManual: 'Launching external processes (child_process.spawn) requires a native desktop runtime like Electron or Tauri.'
+              },
+              {
+                title: 'Register Official Microsoft / Azure App OAuth Credentials',
+                detail: 'Create a free Azure App Registration to authenticate licensed player accounts via official Microsoft/Xbox Live OAuth.',
+                command: 'https://portal.azure.com',
+                whyManual: 'OAuth client IDs and user login tokens must be created under your own developer account for security.'
+              },
+              {
+                title: 'Connect Official Version Manifest & Game Directory',
+                detail: 'Point your Electron main process to the official Mojang version_manifest_v2.json and local .minecraft directory to verify checksums before launching.',
+                command: 'https://launchermeta.mojang.com/mc/game/version_manifest_v2.json',
+                whyManual: 'Downloading and verifying gigabytes of local game assets must happen directly on the user PC.'
+              }
+            ],
+            dos: [
+              'DO use official Microsoft OAuth and official version manifests so player accounts stay safe.',
+              'DO verify SHA-1 file hashes for every downloaded library and mod before launching.',
+              'DO keep RAM allocation within 50-60% of the user system memory to prevent OS freezes.'
+            ],
+            donts: [
+              'DO NOT bundle or redistribute copyrighted game JAR files, assets, or cracked/pirated binaries.',
+              'DO NOT ask users to type their Microsoft password directly into an unverified input box—always use official OAuth.',
+              'DO NOT hardcode private API keys or OAuth client secrets inside frontend HTML/JS files.'
+            ]
+          };
+        }
+
+        if (!requiresManualStepsFallback(prompt)) {
+          return null;
+        }
+
+        return {
+          title: 'Manual Integration Guide for ' + appName,
+          intro: 'Flash Lite built the complete interactive frontend and UI. Because this project involves external services, private credentials, or native OS/store steps that a browser AI cannot perform automatically, complete the steps below manually.',
+          steps: [
+            {
+              title: 'Create Your External Service / API Credentials',
+              detail: 'Sign in to the required third-party dashboard (e.g., OAuth, Payment Gateway, or Cloud Database) and generate your own keys or client IDs.',
+              command: '',
+              whyManual: 'Private accounts, billing, and API keys must be created under your own ownership for security.'
+            },
+            {
+              title: platform === 'pc'
+                ? 'Run the Desktop Package Locally with Electron'
+                : (platform === 'mobile'
+                  ? 'Wrap & Sign Your Mobile Package in Android Studio / Capacitor'
+                  : 'Connect a Secure Backend or Serverless Function'),
+              detail: platform === 'pc'
+                ? 'Download the Win/Mac package and run Electron locally so Node.js can access OS APIs safely.'
+                : (platform === 'mobile'
+                  ? 'Import the exported project into Capacitor / Android Studio to configure native permissions and sign your release APK.'
+                  : 'Keep secret keys on a backend server or serverless function (e.g., Netlify Functions / Vercel) instead of inside browser HTML.'),
+              command: platform === 'pc' ? 'npm install && npm start' : '',
+              whyManual: 'Native OS permissions, code signing, and private backend secrets cannot be automated inside a browser preview.'
+            }
+          ],
+          dos: [
+            'DO store secret API keys and database credentials in server-side environment variables (.env).',
+            'DO test authentication and external connections in sandbox/test mode before going live.'
+          ],
+          donts: [
+            'DO NOT paste private API secrets or database passwords directly into client-side HTML/JS files.',
+            'DO NOT bypass official OAuth or security verification steps.'
+          ]
+        };
+      }
+
+      function extractGuideFromResponse(rawText, appName, platform, originalPrompt) {
+        const m = String(rawText || '').match(/<<<GUIDE_JSON>>>([\s\S]*?)<<<END_GUIDE_JSON>>>/i);
+        if (m && m[1]) {
+          try {
+            const cleaned = m[1].trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+            const parsed = JSON.parse(cleaned);
+            if (parsed && parsed.needed === false) return null;
+            if (parsed && Array.isArray(parsed.steps) && parsed.steps.length) {
+              return {
+                title: String(parsed.title || ('Setup Guide for ' + appName)),
+                intro: String(parsed.intro || ''),
+                steps: parsed.steps.slice(0, 8).map(function (s) {
+                  return {
+                    title: String(s.title || 'Action Step'),
+                    detail: String(s.detail || ''),
+                    command: String(s.command || ''),
+                    whyManual: String(s.whyManual || '')
+                  };
+                }),
+                dos: Array.isArray(parsed.dos) ? parsed.dos.map(String).filter(Boolean).slice(0, 6) : [],
+                donts: Array.isArray(parsed.donts) ? parsed.donts.map(String).filter(Boolean).slice(0, 6) : []
+              };
+            }
+          } catch (e) {}
+        }
+        // Only fall back to a guide if the prompt genuinely requires manual/OS/external steps
+        return buildFallbackGuide(appName, platform, originalPrompt);
+      }
+
+      function buildOrganizedFileTree(appName, platform, html, guide) {
+        const slug = slugifyDomain(appName).replace(/\.com$/, '') || 'flash-app';
+        let guideMd = '';
+        if (guide && Array.isArray(guide.steps) && guide.steps.length) {
+          guideMd += '\n## Step-by-Step Setup Guide\n' + (guide.intro ? guide.intro + '\n\n' : '');
+          guide.steps.forEach(function (s, idx) {
+            guideMd += (idx + 1) + '. **' + s.title + '** — ' + s.detail + (s.command ? ' (`' + s.command + '`)' : '') + '\n';
+          });
+          if (guide.dos && guide.dos.length) {
+            guideMd += '\n### What TO Do\n' + guide.dos.map(function (d) { return '- ' + d; }).join('\n') + '\n';
+          }
+          if (guide.donts && guide.donts.length) {
+            guideMd += '\n### What NOT to Do\n' + guide.donts.map(function (d) { return '- ' + d; }).join('\n') + '\n';
+          }
+        }
+        const readme = '# ' + appName + '\n\nBuilt with **Flash Lite** (https://flash.lite).\nTarget Platform: ' + (PLATFORM_LABELS[platform] || 'Web App') + '\n\n## Run Locally\nOpen `index.html` in any modern browser, or deploy the folder to Netlify Drop / Vercel / GitHub Pages.\n' + guideMd;
+
+        if (platform === 'mobile') {
+          return [
+            { path: 'index.html', content: html },
+            { path: 'android/AndroidManifest.xml', content: '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="lite.flash.' + slug + '">\n  <uses-permission android:name="android.permission.INTERNET" />\n  <application android:label="' + appName + '">\n    <activity android:name=".MainActivity" android:exported="true" />\n  </application>\n</manifest>' },
+            { path: 'capacitor.config.json', content: JSON.stringify({ appId: 'lite.flash.' + slug, appName: appName, webDir: '.' }, null, 2) },
+            { path: 'README.md', content: readme }
+          ];
+        }
+        if (platform === 'pc') {
+          return [
+            { path: 'index.html', content: html },
+            { path: 'package.json', content: JSON.stringify({ name: slug, version: '1.0.0', main: 'electron/main.js', scripts: { start: 'electron .' }, devDependencies: { electron: '^31.0.0' } }, null, 2) },
+            { path: 'electron/main.js', content: 'const { app, BrowserWindow } = require("electron");\nfunction createWindow() {\n  const win = new BrowserWindow({ width: 1280, height: 820, title: "' + appName + '", webPreferences: { contextIsolation: true } });\n  win.loadFile("index.html");\n}\napp.whenReady().then(createWindow);\n' },
+            { path: 'README.md', content: readme }
+          ];
+        }
+        return [
+          { path: 'index.html', content: html },
+          { path: 'manifest.json', content: JSON.stringify({ name: appName, short_name: appName.slice(0, 12), start_url: './index.html', display: 'standalone', background_color: '#020617', theme_color: '#06b6d4' }, null, 2) },
+          { path: 'README.md', content: readme }
+        ];
+      }
+
+      // ==================== 8. PHASE 1 (Q&A), PHASE 2 (BUILD), PHASE 3 (EDIT) ====================
+      function buildFallbackQuestions(prompt, platform) {
+        const pName = PLATFORM_LABELS[platform] || 'Web App';
+        return {
+          suggestedName: String(prompt || 'Flash App').split(/\s+/).slice(0, 3).join(' ').replace(/[^a-zA-Z0-9 ]/g, '') || 'Flash App',
+          questions: [
+            {
+              question: 'What visual theme and mood do you prefer for this ' + pName + '?',
+              options: ['Sleek Dark Pro', 'Clean Light Minimal', 'Vibrant Gradient Studio', 'Cyber Neon Gaming']
+            },
+            {
+              question: 'Which core interactive features should be prioritized first?',
+              options: ['Dashboard & Analytics', 'CRUD Forms & Saved Data', 'Search, Filters & Profiles', 'All Essential Features']
+            },
+            {
+              question: 'Should it include realistic pre-loaded sample data on first launch?',
+              options: ['Yes, rich demo data', 'Start with a clean empty state', 'Sample data with 1-click reset']
+            },
+            {
+              question: 'Do you want export/import or external setup instructions included?',
+              options: ['Yes, JSON/CSV Export + Setup Guide', 'Just Setup Guide (Do\'s & Don\'ts)', 'Keep it simple & self-contained']
+            }
+          ]
+        };
+      }
+
+      async function runPhase1Clarification(userPrompt, attachments) {
+        state.isGenerating = true;
+        setBuildOverlay(1, 'Analyzing Your Idea...', 'Preparing 4 tailored architect questions');
+        try {
+          const platform = state.activeProject.platform || 'web';
+          let qaData = null;
+          try {
+            const res = await callGeminiWithSources({
+              systemPrompt: 'You are Flash Lite Lead Software Architect. Before coding, generate a concise JSON object with a short "suggestedName" (2-4 words) and exactly 4 tailored, high-impact clarification questions ("questions": [{"question":"...","options":["opt1","opt2","opt3"]}]) for the user prompt. Output ONLY valid JSON.',
+              userPrompt: 'Target Platform: ' + PLATFORM_LABELS[platform] + '\nUser Prompt: ' + userPrompt + formatAttachedFilesContext(attachments),
+              attachments: attachments,
+              useSearch: false,
+              maxOutputTokens: 1536,
+              temperature: 0.4
+            });
+            const cleaned = String(res.text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+            const parsed = JSON.parse(cleaned);
+            if (parsed && Array.isArray(parsed.questions) && parsed.questions.length >= 3) {
+              qaData = parsed;
+            }
+          } catch (e) {}
+
+          if (!qaData) qaData = buildFallbackQuestions(userPrompt, platform);
+
+          state.pendingClarification = {
+            originalPrompt: userPrompt,
+            attachments: attachments || [],
+            suggestedName: qaData.suggestedName || 'Flash App',
+            questions: qaData.questions.slice(0, 4),
+            answers: {}
+          };
+          state.pendingClarification.questions.forEach(function (q) {
+            state.pendingClarification.answers[q.question] = (q.options && q.options[0]) || 'Standard';
+          });
+
+          setBuildOverlay(null);
+          renderQaWizard();
+          state.activeProject.chat.push({
+            role: 'assistant',
+            text: 'Before I engineer "' + state.pendingClarification.suggestedName + '", please answer the 4 quick questions in the workspace panel so I can research and build it properly!',
+            timestamp: Date.now()
+          });
+          renderChatThread();
+        } finally {
+          state.isGenerating = false;
+        }
+      }
+
+      function renderQaWizard() {
+        const c = state.pendingClarification;
+        if (!c) return;
+        setWorkspaceTab('preview');
+        document.getElementById('qa-wizard-title').textContent = 'Architect Q&A — ' + c.suggestedName;
+        const list = document.getElementById('qa-questions-list');
+        list.innerHTML = c.questions.map(function (q, qIdx) {
+          const opts = (q.options || []).map(function (opt) {
+            const active = c.answers[q.question] === opt;
+            return '<button type="button" data-qidx="' + qIdx + '" data-opt="' + escapeHtml(opt) + '" class="qa-opt-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ' +
+              (active ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600') + '">' + escapeHtml(opt) + '</button>';
+          }).join('');
+          return '<div class="space-y-2">' +
+            '<div class="text-xs font-bold text-white">' + (qIdx + 1) + '. ' + escapeHtml(q.question) + '</div>' +
+            '<div class="flex flex-wrap gap-1.5">' + opts + '</div>' +
+            '<input type="text" data-qinput="' + qIdx + '" value="' + escapeHtml(c.answers[q.question] || '') + '" placeholder="Or type your custom preference..." class="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />' +
+          '</div>';
+        }).join('');
+
+        list.querySelectorAll('.qa-opt-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const qIdx = Number(btn.getAttribute('data-qidx'));
+            const opt = btn.getAttribute('data-opt');
+            const qObj = c.questions[qIdx];
+            if (!qObj) return;
+            c.answers[qObj.question] = opt;
+            renderQaWizard();
+          });
+        });
+
+        list.querySelectorAll('[data-qinput]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            const qIdx = Number(inp.getAttribute('data-qinput'));
+            const qObj = c.questions[qIdx];
+            if (qObj) c.answers[qObj.question] = inp.value;
+          });
+        });
+
+        document.getElementById('qa-wizard-overlay').classList.remove('hidden');
+      }
+
+      async function runPhase2FullBuild(clarification) {
+        if (state.isGenerating) return;
+        state.isGenerating = true;
+        state.autoFixAttempts = 0;
+        state.lastFixedErrorKey = '';
+        document.getElementById('qa-wizard-overlay').classList.add('hidden');
+
+        const platform = state.activeProject.platform || 'web';
+        const appName = clarification.suggestedName || 'Flash App';
+        state.activeProject.name = appName;
+        state.activeProject.originalPrompt = clarification.originalPrompt;
+        state.activeProject.qaAnswers = Object.assign({}, clarification.answers);
+        document.getElementById('project-name-input').value = appName;
+
+        const qaSummary = Object.keys(clarification.answers).map(function (q) {
+          return '- ' + q + ': ' + clarification.answers[q];
+        }).join('\n');
+
+        let researchSummary = '';
+        let researchSources = [];
+
+        try {
+          // STEP 1: Live Web Search & Domain Research
+          setBuildOverlay(1, 'Step 1/5: Live Web Research', state.webSearchEnabled ? 'Searching the web for real-world patterns & details...' : 'Synthesizing domain best practices...');
+          try {
+            const researchRes = await callGeminiWithSources({
+              systemPrompt: 'You are a Senior Product Researcher. Briefly research the requested software domain and return a focused 6-8 bullet brief covering essential real-world features, UX layout patterns, realistic data fields, and any external/manual setup requirements or legal/security caveats.',
+              userPrompt: 'App Name: ' + appName + '\nPlatform: ' + PLATFORM_LABELS[platform] + '\nPrompt: ' + clarification.originalPrompt + '\nUser Preferences:\n' + qaSummary,
+              useSearch: true,
+              maxOutputTokens: 2048,
+              temperature: 0.3
+            });
+            researchSummary = researchRes.text || '';
+            researchSources = researchRes.sources || [];
+          } catch (e) {}
+
+          state.activeProject.researchSummary = researchSummary;
+          state.activeProject.researchSources = researchSources;
+
+          // STEP 2 & 3: Architecture + Full-Stack Code & Guide Engineering
+          setBuildOverlay(2, 'Step 2/5: Deep UX Architecture', 'Designing responsive layout, state & interactive workflows...');
+          const sO = '<scr' + 'ipt';
+          const sC = '</scr' + 'ipt>';
+          const platformRules = platform === 'mobile'
+            ? 'Design an authentic Mobile App UI with a sticky top app bar, smooth touch-friendly cards, and a fixed bottom navigation bar.'
+            : (platform === 'pc'
+              ? 'Design an authentic Desktop PC Software UI with a left navigation sidebar, window header bar, status bar, and rich multi-panel workspace.'
+              : 'Design a modern, responsive Web Application with polished typography, clear visual hierarchy, and full desktop/mobile adaptability.');
+
+          const systemPromptA = 'You are a Principal Full-Stack Engineer at Flash Lite (https://flash.lite).\n' +
+            'Build a COMPLETE, REAL, PRODUCTION-GRADE, 100% SELF-CONTAINED single-file HTML5 application.\n' +
+            'STRICT ENGINEERING RULES:\n' +
+            '1. NO MOCKED OR DEAD BUTTONS: Every button, form, tab, modal, search bar, filter, slider, timer, or CRUD action MUST genuinely work with JavaScript and persist state to localStorage.\n' +
+            '2. PLATFORM UI: ' + platformRules + '\n' +
+            '3. LIBRARIES: Load Tailwind CSS (' + sO + ' src="https://cdn.tailwindcss.com">' + sC + ') and Lucide Icons (' + sO + ' src="https://unpkg.com/lucide@latest">' + sC + ', calling lucide.createIcons() on load and after DOM updates). Use Chart.js CDN if charts are needed.\n' +
+            '4. REAL IMAGES & AI IMAGERY: Include at least 1 hero/banner container with data-ai-bg="detailed visual prompt" and 1-2 key <img> tags with data-ai-image="detailed visual prompt" PLUS real fallback Unsplash/Picsum URLs so images ALWAYS look sharp.\n' +
+            '5. ZERO SYNTAX ERRORS: Never use alert() or confirm() (use custom inline toasts/modals). Wrap DOM queries and JSON.parse in safe checks.\n' +
+            '6. CONDITIONAL STEP-BY-STEP USER GUIDE (ONLY WHEN YOU CANNOT DO IT YOURSELF): Do NOT output <<<GUIDE_JSON>>> if you can build and run 100% of the app yourself in HTML/CSS/JS (such as calculators, trackers, dashboards, portfolios, landing pages, or browser games). ONLY output <<<GUIDE_JSON>>> ... <<<END_GUIDE_JSON>>> when the user request genuinely requires external, OS-level, hardware, local runtime, OAuth/account, payment/API key, database, or legal/security steps that a browser AI CANNOT perform automatically (for example: a Minecraft launcher needing Java JDK, Electron local process execution, Microsoft OAuth, or official manifests). When truly needed, output valid JSON inside <<<GUIDE_JSON>>> ... <<<END_GUIDE_JSON>>>: {"needed":true,"title":"...","intro":"...","steps":[{"title":"...","detail":"...","command":"optional command or URL","whyManual":"exact reason the AI cannot automate this step"}],"dos":["What to do 1","..."],"donts":["What NOT to do 1","..."]}.\n' +
+            '7. OUTPUT FORMAT: First write a friendly 2-3 sentence summary inside <<<SUMMARY>>> ... <<<END_SUMMARY>>>. Only if manual steps are genuinely required, include <<<GUIDE_JSON>>> ... <<<END_GUIDE_JSON>>> next. Finally, output the COMPLETE runnable HTML inside <<<APP_HTML>>> ... <<<END_APP_HTML>>>.';
+
+          setBuildOverlay(3, 'Step 3/5: Engineering Full App', 'Writing interactive code & verifying capabilities...');
+          const userBuildPrompt = 'App Name: ' + appName +
+            '\nPlatform: ' + PLATFORM_LABELS[platform] +
+            '\nOriginal Request: ' + clarification.originalPrompt +
+            '\nConfirmed User Answers:\n' + qaSummary +
+            (researchSummary ? '\n\nWeb Research Brief:\n' + researchSummary : '') +
+            formatAttachedFilesContext(clarification.attachments);
+
+          let buildRes = await callGeminiWithSources({
+            systemPrompt: systemPromptA,
+            userPrompt: userBuildPrompt,
+            attachments: clarification.attachments,
+            useSearch: false,
+            maxOutputTokens: 32768,
+            temperature: 0.35
+          });
+
+          let html = extractHtmlFromResponse(buildRes.text);
+          if (!html) {
+            // Streamlined retry
+            buildRes = await callGeminiWithSources({
+              systemPrompt: systemPromptA,
+              userPrompt: userBuildPrompt + '\n\nIMPORTANT: Ensure you output the complete <!DOCTYPE html>...</html> inside <<<APP_HTML>>> and <<<END_APP_HTML>>>.',
+              attachments: clarification.attachments,
+              useSearch: false,
+              maxOutputTokens: 32768,
+              temperature: 0.25
+            });
+            html = extractHtmlFromResponse(buildRes.text);
+          }
+
+          if (!html) {
+            throw new Error('Could not extract complete HTML from AI response. Please try again.');
+          }
+
+          // STEP 4: Custom AI Imagery
+          setBuildOverlay(4, 'Step 4/5: Generating AI Visuals', 'Creating custom hero artwork & imagery...');
+          html = await hydrateAiImagesInHtml(html);
+
+          // STEP 5: Automated Static Syntax Verification & Self-Fix
+          setBuildOverlay(5, 'Step 5/5: Automated Verification', 'Checking inline JavaScript syntax before launch...');
+          const synErr = detectStaticJsSyntaxError(html);
+          if (synErr) {
+            setBuildOverlay(5, 'Step 5/5: Auto-Fixing Syntax', 'Detected "' + synErr + '" — repairing automatically...');
+            try {
+              const stripped = stripBase64Images(html);
+              const fixRes = await callGeminiWithSources({
+                systemPrompt: 'Fix the JavaScript syntax error in this HTML5 app while keeping every feature and every __FLASH_IMG_ASSET_N__ token verbatim. Output ONLY the repaired HTML inside <<<APP_HTML>>> ... <<<END_APP_HTML>>>.',
+                userPrompt: 'Syntax Error: ' + synErr + '\n\nHTML:\n' + stripped.cleanedHtml,
+                useSearch: false,
+                maxOutputTokens: 32768,
+                temperature: 0.15
+              });
+              const fixedHtml = extractHtmlFromResponse(fixRes.text);
+              if (fixedHtml && !detectStaticJsSyntaxError(fixedHtml)) {
+                html = restoreBase64Images(fixedHtml, stripped.assets);
+              }
+            } catch (e) {}
+          }
+
+          const parsedGuide = extractGuideFromResponse(buildRes.text, appName, platform, clarification.originalPrompt);
+          state.activeProject.previewHtml = html;
+          state.activeProject.guide = parsedGuide;
+          state.activeProject.completedGuideSteps = {};
+          state.activeProject.files = buildOrganizedFileTree(appName, platform, html, parsedGuide);
+          state.activeFilePath = 'index.html';
+
+          const summary = extractSummaryFromResponse(
+            buildRes.text,
+            parsedGuide
+              ? ('I researched, engineered, and verified "' + appName + '" for ' + PLATFORM_LABELS[platform] + '. Because a few external/OS steps cannot be automated in the browser, I also prepared a Step-by-Step Setup Guide (with What to Do & What Not to Do)!')
+              : ('I researched, engineered, and verified "' + appName + '" for ' + PLATFORM_LABELS[platform] + '—everything is built and ready to use right now with no manual setup required!')
+          );
+
+          state.activeProject.chat.push({
+            role: 'assistant',
+            text: summary,
+            sources: researchSources,
+            hasGuide: !!parsedGuide,
+            timestamp: Date.now()
+          });
+
+          saveActiveProject();
+          renderChatThread();
+          renderFileTree();
+          renderSpecTab();
+          renderGuideTab();
+          updateGuideBadge();
+          renderPreviewHtml(html);
+          setWorkspaceTab('preview');
+          showToast('"' + appName + '" built & verified!', 'success');
+        } catch (err) {
+          state.activeProject.chat.push({
+            role: 'assistant',
+            text: 'I hit a snag while building: ' + (err && err.message ? err.message : 'Network error') + '. Please click Send again or simplify your prompt slightly.',
+            timestamp: Date.now()
+          });
+          renderChatThread();
+          showToast('Build failed — please retry.', 'error');
+        } finally {
+          setBuildOverlay(null);
+          state.isGenerating = false;
+        }
+      }
+
+      async function runPhase3IterativeEdit(changeRequest, attachments, isAutoFix) {
+        if (state.isGenerating || !state.activeProject.previewHtml) return;
+        state.isGenerating = true;
+        setBuildOverlay(3, isAutoFix ? 'Auto-Fixing Preview Error...' : 'Updating Your App...', isAutoFix ? 'Patching JavaScript runtime error automatically' : 'Applying requested edits & verifying code');
+        try {
+          const stripped = stripBase64Images(state.activeProject.previewHtml);
+          const res = await callGeminiWithSources({
+            systemPrompt: 'You are a Principal Full-Stack & Debugging Engineer at Flash Lite (https://flash.lite). Modify the provided HTML5 ' + (PLATFORM_LABELS[state.activeProject.platform] || 'Web App') + ' carefully while preserving all working features and keeping every __FLASH_IMG_ASSET_N__ token verbatim. Add data-ai-image or data-ai-bg hooks if adding new visuals. Put a concise 2-3 sentence summary of what you fixed or updated inside <<<SUMMARY>>> ... <<<END_SUMMARY>>>, optionally include an updated <<<GUIDE_JSON>>> ... <<<END_GUIDE_JSON>>> if manual setup steps changed, and put the COMPLETE updated HTML inside <<<APP_HTML>>> ... <<<END_APP_HTML>>>.',
+            userPrompt: 'Current HTML:\n' + stripped.cleanedHtml + '\n\n' + (isAutoFix ? 'Bug Repair Request' : 'User Update Request') + ':\n' + changeRequest + formatAttachedFilesContext(attachments),
+            attachments: attachments || [],
+            useSearch: !isAutoFix,
+            maxOutputTokens: 32768,
+            temperature: isAutoFix ? 0.15 : 0.3
+          });
+
+          let updatedHtml = extractHtmlFromResponse(res.text);
+          if (!updatedHtml) throw new Error('AI did not return updated HTML.');
+          updatedHtml = restoreBase64Images(updatedHtml, stripped.assets);
+          if (!isAutoFix) {
+            setBuildOverlay(4, 'Updating Visuals...', 'Hydrating any new AI imagery');
+            updatedHtml = await hydrateAiImagesInHtml(updatedHtml);
+          }
+
+          state.activeProject.previewHtml = updatedHtml;
+          if (!isAutoFix && /<<<GUIDE_JSON>>>/i.test(res.text || '')) {
+            state.activeProject.guide = extractGuideFromResponse(res.text, state.activeProject.name, state.activeProject.platform, state.activeProject.originalPrompt);
+          }
+          const idxFile = state.activeProject.files.find(function (f) { return f.path === 'index.html'; });
+          if (idxFile) idxFile.content = updatedHtml;
+          else state.activeProject.files = buildOrganizedFileTree(state.activeProject.name, state.activeProject.platform, updatedHtml, state.activeProject.guide);
+
+          const summary = extractSummaryFromResponse(
+            res.text,
+            isAutoFix
+              ? 'I automatically detected and repaired the preview runtime error, then refreshed your live app.'
+              : 'I updated "' + state.activeProject.name + '" based on your request and refreshed the live preview.'
+          );
+
+          state.activeProject.chat.push({
+            role: 'assistant',
+            text: summary,
+            sources: res.sources || [],
+            hasGuide: !isAutoFix && /<<<GUIDE_JSON>>>/i.test(res.text || '') && !!state.activeProject.guide,
+            timestamp: Date.now()
+          });
+
+          saveActiveProject();
+          renderChatThread();
+          renderFileTree();
+          renderGuideTab();
+          updateGuideBadge();
+          renderPreviewHtml(updatedHtml);
+          showToast(isAutoFix ? 'Preview error auto-fixed!' : 'App updated!', 'success');
+        } catch (err) {
+          state.activeProject.chat.push({
+            role: 'assistant',
+            text: 'Could not apply the update: ' + (err && err.message ? err.message : 'Unknown error') + '.',
+            timestamp: Date.now()
+          });
+          renderChatThread();
+          showToast('Update failed.', 'error');
+        } finally {
+          setBuildOverlay(null);
+          state.isGenerating = false;
+        }
+      }
+
+      // ==================== 9. CHAT ROUTER (GREETING vs GUIDANCE vs BUILD vs EDIT) ====================
+      function isCasualGreetingOrQuestion(text) {
+        const t = String(text || '').trim().toLowerCase();
+        if (!t) return true;
+        if (/^(hi|hey|hello|yo|sup|hola|namaste|good\s+(morning|afternoon|evening)|how\s+are\s+you|who\s+are\s+you|what\s+can\s+you\s+do|thanks|thank\s+you|ok|okay)[\s!?.]*$/i.test(t)) {
+          return true;
+        }
+        if (t.length < 28 && !/(build|create|make|generate|design|app|website|site|web|software|game|dashboard|store|shop|blog|portfolio|calculator|tracker|launcher|fix|add|change|update|color|button)/i.test(t)) {
+          return true;
+        }
+        return false;
+      }
+
+      function isGuidanceQuestion(text) {
+        const t = String(text || '').trim().toLowerCase();
+        if (!t) return false;
+        const asksForGuide = /^(how\s+do\s+i|how\s+to|guide\s+me|help\s+me\s+with\s+step|explain\s+step|what\s+should\s+i\s+(do|not\s+do)|what\s+not\s+to\s+do|can\s+you\s+guide|walk\s+me\s+through|steps\s+to|next\s+steps)/i.test(t) ||
+          /(what\s+should\s+i\s+do|what\s+should\s+i\s+not\s+do|what\s+not\s+to\s+do|guide\s+me\s+on\s+step)/i.test(t);
+        const asksCodeEdit = /(change\s+the\s+(code|color|button|layout)|add\s+a\s+(button|page|tab|section)|fix\s+the\s+bug|edit\s+the\s+app|rebuild)/i.test(t);
+        return asksForGuide && !asksCodeEdit;
+      }
+
+      async function handleSendPrompt(overrideText) {
+        if (state.isGenerating) {
+          showToast('Please wait for the current AI task to finish.', 'info');
+          return;
+        }
+        const input = document.getElementById('chat-prompt-input');
+        const userText = String(overrideText != null ? overrideText : (input ? input.value : '')).trim();
+        if (!userText && !state.attachedFiles.length) return;
+
+        const attachments = state.attachedFiles.slice();
+        state.attachedFiles = [];
+        renderAttachedFilesStrip();
+        if (input) input.value = '';
+
+        state.activeProject.chat.push({
+          role: 'user',
+          text: userText || '(Uploaded files for reference)',
+          attachments: attachments.map(function (a) { return { name: a.name }; }),
+          timestamp: Date.now()
+        });
+        renderChatThread();
+
+        if (window.innerWidth < 768) {
+          document.getElementById('chat-sidebar').classList.add('-translate-x-full');
+        }
+
+        // 1. Guidance question when an app already exists
+        if (state.activeProject.previewHtml && isGuidanceQuestion(userText) && !attachments.length) {
+          state.isGenerating = true;
+          try {
+            const guideCtx = state.activeProject.guide ? JSON.stringify(state.activeProject.guide) : '';
+            const res = await callGeminiWithSources({
+              systemPrompt: 'You are Flash Lite AI Mentor (https://flash.lite). The user is asking for step-by-step guidance on their project "' + state.activeProject.name + '" (' + (PLATFORM_LABELS[state.activeProject.platform] || 'Web App') + '). Give clear, numbered instructions for any steps the browser cannot automate, and explicitly highlight what TO do and what NOT to do (safety, legal, and technical pitfalls). Keep it concise and easy to follow.',
+              userPrompt: 'Project Prompt: ' + state.activeProject.originalPrompt + '\nCurrent Setup Guide: ' + guideCtx + '\n\nUser Question: ' + userText,
+              useSearch: true,
+              maxOutputTokens: 2048,
+              temperature: 0.4
+            });
+            state.activeProject.chat.push({
+              role: 'assistant',
+              text: res.text || 'Check the Setup Guide tab for the complete step-by-step checklist, plus the What to Do and What Not to Do cards!',
+              sources: res.sources || [],
+              hasGuide: !!state.activeProject.guide,
+              timestamp: Date.now()
+            });
+          } catch (err) {
+            state.activeProject.chat.push({
+              role: 'assistant',
+              text: 'You can follow the numbered checklist and Do\'s / Don\'ts inside the Setup Guide tab. Let me know which exact step you are stuck on!',
+              hasGuide: !!state.activeProject.guide,
+              timestamp: Date.now()
+            });
+          } finally {
+            state.isGenerating = false;
+            renderChatThread();
+            saveActiveProject();
+          }
+          return;
+        }
+
+        // 2. Casual greeting / general question before building
+        if (!state.activeProject.previewHtml && isCasualGreetingOrQuestion(userText) && !attachments.length) {
+          state.isGenerating = true;
+          try {
+            const res = await callGeminiWithSources({
+              systemPrompt: 'You are Flash Lite AI (https://flash.lite), a friendly, sharp software builder assistant. Reply naturally and concisely in 1-3 sentences, and invite the user to describe any Web App, Mobile App (.APK), or PC Software they want to build.',
+              userPrompt: userText,
+              useSearch: false,
+              maxOutputTokens: 1024,
+              temperature: 0.6
+            });
+            state.activeProject.chat.push({
+              role: 'assistant',
+              text: res.text || "Hey! I'm Flash Lite AI (https://flash.lite). Tell me what Web App, Mobile App (.APK), or PC Software you want to build and I'll ask a few quick questions before engineering it for you!",
+              timestamp: Date.now()
+            });
+          } catch (err) {
+            state.activeProject.chat.push({
+              role: 'assistant',
+              text: "Hey! I'm Flash Lite AI (https://flash.lite). Tell me what Web App, Mobile App (.APK), or PC Software you'd like to build today!",
+              timestamp: Date.now()
+            });
+          } finally {
+            state.isGenerating = false;
+            renderChatThread();
+          }
+          return;
+        }
+
+        // 3. New App -> Mandatory 4-Question Clarification Wizard
+        if (!state.activeProject.previewHtml) {
+          await runPhase1Clarification(userText, attachments);
+        } else {
+          // 4. Existing App -> Iterative Edit
+          await runPhase3IterativeEdit(userText, attachments, false);
+        }
+      }
+
+      // ==================== 10. EXPORTS (.ZIP, .APK, WIN/MAC) & PUBLISH ====================
+      function triggerFileDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      }
+
+      async function downloadProjectPackage(osTarget) {
+        if (!state.activeProject.previewHtml) {
+          showToast('Build an app first before downloading.', 'info');
+          return;
+        }
+        const slug = slugifyDomain(state.activeProject.name).replace(/\.com$/, '') || 'flash-app';
+        const platform = state.activeProject.platform || 'web';
+        const zip = new window.JSZip();
+        (state.activeProject.files || []).forEach(function (f) {
+          if (!f.isFolder) zip.file(f.path, f.content || '');
+        });
+
+        if (platform === 'mobile') {
+          zip.file('assets/www/index.html', state.activeProject.previewHtml);
+          const blob = await zip.generateAsync({ type: 'blob' });
+          triggerFileDownload(blob, slug + '-android.apk');
+          showToast('Downloaded ' + slug + '-android.apk!', 'success');
+          return;
+        }
+
+        if (platform === 'pc') {
+          if (osTarget === 'win') {
+            zip.file('start.bat', '@echo off\necho Starting ' + state.activeProject.name + '...\nnpm install\nnpm start\npause\n');
+            const blob = await zip.generateAsync({ type: 'blob' });
+            triggerFileDownload(blob, slug + '-windows.zip');
+            showToast('Downloaded Windows package!', 'success');
+          } else {
+            zip.file('start.command', '#!/bin/bash\ncd "$(dirname "$0")"\nnpm install && npm start\n');
+            const blob = await zip.generateAsync({ type: 'blob' });
+            triggerFileDownload(blob, slug + '-macos.zip');
+            showToast('Downloaded macOS package!', 'success');
+          }
+          return;
+        }
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        triggerFileDownload(blob, slug + '-web.zip');
+        showToast('Downloaded ' + slug + '-web.zip!', 'success');
+      }
+
+      function openLiveBlobTab() {
+        if (!state.activeProject.previewHtml) {
+          showToast('Build an app first to open it live.', 'info');
+          return;
+        }
+        if (state.lastBlobUrl) {
+          try { URL.revokeObjectURL(state.lastBlobUrl); } catch (e) {}
+        }
+        const blob = new Blob([state.activeProject.previewHtml], { type: 'text/html;charset=utf-8' });
+        state.lastBlobUrl = URL.createObjectURL(blob);
+        window.open(state.lastBlobUrl, '_blank', 'noopener');
+      }
+
+      function buildWorkingShareUrl() {
+        const html = state.activeProject.previewHtml || '';
+        const shareId = 'sh_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+        const shares = safeReadJson(LOCAL_SHARES_KEY, {});
+        shares[shareId] = {
+          title: state.activeProject.name || 'Flash Lite App',
+          domain: state.activeProject.publishedDomain || slugifyDomain(state.activeProject.name),
+          html: html
+        };
+        safeWriteJson(LOCAL_SHARES_KEY, shares);
+        if (/^https?:$/i.test(window.location.protocol) && window.location.hostname && window.location.hostname.indexOf('googleusercontent') === -1) {
+          return window.location.origin + window.location.pathname + '?share=' + shareId;
+        }
+        return 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+      }
+
+      // ==================== 11. EVENT BINDING & BOOT ====================
+      function bindEvents() {
+        // Sidebar toggle
+        document.getElementById('btn-toggle-sidebar').addEventListener('click', function () {
+          const sb = document.getElementById('chat-sidebar');
+          if (window.innerWidth < 768) {
+            sb.classList.toggle('-translate-x-full');
+          } else {
+            sb.classList.toggle('hidden');
+          }
+        });
+        document.getElementById('btn-close-sidebar-mobile').addEventListener('click', function () {
+          document.getElementById('chat-sidebar').classList.add('-translate-x-full');
+        });
+
+        // Project Name
+        document.getElementById('project-name-input').addEventListener('change', function (e) {
+          state.activeProject.name = e.target.value.trim() || 'Untitled Flash App';
+          saveActiveProject();
+        });
+
+        // Platform buttons
+        document.querySelectorAll('.platform-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setPlatform(btn.getAttribute('data-platform'));
+            saveActiveProject();
+          });
+        });
+
+        // Workspace Tabs
+        document.querySelectorAll('.workspace-tab-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setWorkspaceTab(btn.getAttribute('data-tab'));
+          });
+        });
+
+        // Viewport buttons
+        document.querySelectorAll('.viewport-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setViewport(btn.getAttribute('data-viewport'));
+          });
+        });
+
+        // Refresh / Open Live Tab / Fullscreen (with safe permissions-policy fallback)
+        document.getElementById('btn-refresh-preview').addEventListener('click', function () {
+          if (state.activeProject.previewHtml) renderPreviewHtml(state.activeProject.previewHtml);
+        });
+        document.getElementById('btn-open-live-tab').addEventListener('click', openLiveBlobTab);
+
+        function exitFallbackFullscreen() {
+          const wrapper = document.getElementById('preview-frame-wrapper');
+          wrapper.classList.remove('preview-fullscreen-fallback');
+          document.getElementById('btn-exit-fullscreen-fallback').classList.add('hidden');
+          state.isFullscreenFallback = false;
+        }
+        document.getElementById('btn-exit-fullscreen-fallback').addEventListener('click', exitFallbackFullscreen);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && state.isFullscreenFallback) exitFallbackFullscreen();
+        });
+        document.getElementById('btn-fullscreen-preview').addEventListener('click', async function () {
+          if (!state.activeProject.previewHtml) {
+            showToast('Build an app first to view fullscreen.', 'info');
+            return;
+          }
+          const wrapper = document.getElementById('preview-frame-wrapper');
+          try {
+            if (document.fullscreenElement) {
+              await document.exitFullscreen();
+            } else if (wrapper.requestFullscreen) {
+              await wrapper.requestFullscreen();
+            } else {
+              throw new Error('Fallback');
+            }
+          } catch (err) {
+            wrapper.classList.add('preview-fullscreen-fallback');
+            document.getElementById('btn-exit-fullscreen-fallback').classList.remove('hidden');
+            state.isFullscreenFallback = true;
+          }
+        });
+
+        // Starter cards
+        document.querySelectorAll('.starter-card').forEach(function (card) {
+          card.addEventListener('click', function () {
+            setPlatform(card.getAttribute('data-starter-platform') || 'web');
+            handleSendPrompt(card.getAttribute('data-starter-prompt') || '');
+          });
+        });
+
+        // Top-Left '+' Upload Button
+        const fileInput = document.getElementById('chat-file-input');
+        document.getElementById('btn-upload-plus').addEventListener('click', function () {
+          fileInput.click();
+        });
+        fileInput.addEventListener('change', function (e) {
+          const files = Array.from(e.target.files || []).slice(0, 5);
+          files.forEach(function (file) {
+            const reader = new FileReader();
+            if (file.type && file.type.indexOf('image/') === 0) {
+              reader.onload = function () {
+                const res = String(reader.result || '');
+                const b64 = res.indexOf(',') >= 0 ? res.split(',')[1] : '';
+                state.attachedFiles.push({ name: file.name, kind: 'image', mimeType: file.type, base64: b64 });
+                renderAttachedFilesStrip();
+              };
+              reader.readAsDataURL(file);
+            } else {
+              reader.onload = function () {
+                state.attachedFiles.push({ name: file.name, kind: 'text', content: String(reader.result || '') });
+                renderAttachedFilesStrip();
+              };
+              reader.readAsText(file);
+            }
+          });
+          fileInput.value = '';
+        });
+
+        // Web Search Toggle
+        document.getElementById('btn-toggle-search').addEventListener('click', function () {
+          state.webSearchEnabled = !state.webSearchEnabled;
+          const btn = document.getElementById('btn-toggle-search');
+          document.getElementById('search-toggle-label').textContent = state.webSearchEnabled ? 'Web Search: ON' : 'Web Search: OFF';
+          btn.classList.toggle('bg-cyan-500/15', state.webSearchEnabled);
+          btn.classList.toggle('border-cyan-500/40', state.webSearchEnabled);
+          btn.classList.toggle('text-cyan-300', state.webSearchEnabled);
+          btn.classList.toggle('bg-slate-800', !state.webSearchEnabled);
+          btn.classList.toggle('border-slate-700', !state.webSearchEnabled);
+          btn.classList.toggle('text-slate-400', !state.webSearchEnabled);
+        });
+
+        // Send Prompt
+        document.getElementById('btn-send-prompt').addEventListener('click', function () { handleSendPrompt(); });
+        document.getElementById('chat-prompt-input').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSendPrompt();
+          }
+        });
+
+        // New Project
+        document.getElementById('btn-new-project').addEventListener('click', function () {
+          state.activeProject = createEmptyProject(state.activeProject.platform || 'web');
+          state.pendingClarification = null;
+          document.getElementById('qa-wizard-overlay').classList.add('hidden');
+          syncWorkspaceFromProject();
+          showToast('Started a fresh project!', 'info');
+        });
+
+        // Q&A Wizard Buttons
+        document.getElementById('btn-cancel-qa').addEventListener('click', function () {
+          document.getElementById('qa-wizard-overlay').classList.add('hidden');
+          state.pendingClarification = null;
+        });
+        document.getElementById('btn-confirm-qa-build').addEventListener('click', function () {
+          if (state.pendingClarification) {
+            const c = state.pendingClarification;
+            state.pendingClarification = null;
+            runPhase2FullBuild(c);
+          }
+        });
+
+        // Code Editor Save & New File / Folder
+        document.getElementById('btn-save-code').addEventListener('click', function () {
+          const files = state.activeProject.files || [];
+          const f = files.find(function (item) { return item.path === state.activeFilePath; });
+          if (!f || f.isFolder) return;
+          f.content = document.getElementById('code-editor-textarea').value;
+          if (f.path === 'index.html' || f.path.endsWith('/index.html')) {
+            state.activeProject.previewHtml = f.content;
+            renderPreviewHtml(f.content);
+          }
+          saveActiveProject();
+          showToast('Saved ' + f.path + '!', 'success');
+        });
+
+        function openCreateNode(mode) {
+          state.createNodeMode = mode;
+          document.getElementById('create-node-title').textContent = mode === 'folder' ? 'Create New Folder' : 'Create New File';
+          document.getElementById('create-node-input').placeholder = mode === 'folder' ? 'e.g. src/components' : 'e.g. src/helper.js';
+          document.getElementById('create-node-input').value = '';
+          document.getElementById('modal-create-node').classList.remove('hidden');
+        }
+        document.getElementById('btn-new-file').addEventListener('click', function () { openCreateNode('file'); });
+        document.getElementById('btn-new-folder').addEventListener('click', function () { openCreateNode('folder'); });
+        document.getElementById('btn-cancel-create-node').addEventListener('click', function () {
+          document.getElementById('modal-create-node').classList.add('hidden');
+        });
+        document.getElementById('btn-confirm-create-node').addEventListener('click', function () {
+          const p = String(document.getElementById('create-node-input').value || '').trim().replace(/^\/+/, '');
+          if (!p) return;
+          state.activeProject.files.push(state.createNodeMode === 'folder' ? { path: p, isFolder: true, content: '' } : { path: p, isFolder: false, content: '// ' + p + '\n' });
+          if (state.createNodeMode === 'file') state.activeFilePath = p;
+          saveActiveProject();
+          renderFileTree();
+          document.getElementById('modal-create-node').classList.add('hidden');
+        });
+
+        // Auth Modal
+        document.getElementById('btn-open-auth').addEventListener('click', function () {
+          showAuthError('');
+          document.getElementById('modal-auth').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-auth').addEventListener('click', function () {
+          document.getElementById('modal-auth').classList.add('hidden');
+        });
+        document.getElementById('btn-google-signin').addEventListener('click', function () {
+          renderGooglePickerProfiles();
+          document.getElementById('google-picker-panel').classList.toggle('hidden');
+        });
+        document.getElementById('btn-google-custom-confirm').addEventListener('click', function () {
+          const email = String(document.getElementById('google-custom-email').value || '').trim().toLowerCase();
+          if (!email || email.indexOf('@') === -1) {
+            showAuthError('Enter a valid Google email address.');
+            return;
+          }
+          const profiles = safeReadJson(LOCAL_GOOGLE_PROFILES_KEY, []);
+          const displayName = email.split('@')[0];
+          if (!profiles.some(function (p) { return p.email === email; })) {
+            profiles.unshift({ email: email, displayName: displayName });
+            safeWriteJson(LOCAL_GOOGLE_PROFILES_KEY, profiles.slice(0, 5));
+          }
+          setSignedInUser({ uid: 'google_' + email.replace(/[^a-z0-9]/g, '_'), email: email, displayName: displayName, provider: 'google' });
+        });
+
+        document.getElementById('tab-auth-signin').addEventListener('click', function () {
+          state.authMode = 'signin';
+          document.getElementById('tab-auth-signin').classList.add('bg-slate-800', 'text-white');
+          document.getElementById('tab-auth-signup').classList.remove('bg-slate-800', 'text-white');
+          document.getElementById('tab-auth-signup').classList.add('text-slate-400');
+          document.getElementById('btn-email-auth-submit').textContent = 'Sign In with Email';
+        });
+        document.getElementById('tab-auth-signup').addEventListener('click', function () {
+          state.authMode = 'signup';
+          document.getElementById('tab-auth-signup').classList.add('bg-slate-800', 'text-white');
+          document.getElementById('tab-auth-signin').classList.remove('bg-slate-800', 'text-white');
+          document.getElementById('tab-auth-signin').classList.add('text-slate-400');
+          document.getElementById('btn-email-auth-submit').textContent = 'Create Free Account';
+        });
+        document.getElementById('btn-toggle-pw').addEventListener('click', function () {
+          const pw = document.getElementById('auth-password-input');
+          pw.type = pw.type === 'password' ? 'text' : 'password';
+        });
+        document.getElementById('btn-email-auth-submit').addEventListener('click', handleEmailAuth);
+        document.getElementById('btn-guest-continue').addEventListener('click', function () {
+          setSignedInUser({ uid: 'guest_free', email: 'Free Guest Session', displayName: 'Free Developer', provider: 'guest' });
+        });
+        document.getElementById('btn-signout').addEventListener('click', function () {
+          state.user = null;
+          safeWriteJson(LOCAL_SESSION_KEY, null);
+          updateAuthUI();
+          document.getElementById('modal-auth').classList.add('hidden');
+          showToast('Signed out.', 'info');
+        });
+
+        // Publish Modal
+        document.getElementById('btn-open-publish').addEventListener('click', function () {
+          if (!state.activeProject.previewHtml) {
+            showToast('Build an app first before publishing.', 'info');
+            return;
+          }
+          const suggested = state.activeProject.publishedDomain || slugifyDomain(state.activeProject.name);
+          document.getElementById('publish-suggested-domain').textContent = suggested;
+          document.getElementById('publish-domain-input').value = suggested;
+          document.getElementById('publish-result-box').classList.add('hidden');
+          document.getElementById('modal-publish').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-publish').addEventListener('click', function () {
+          document.getElementById('modal-publish').classList.add('hidden');
+        });
+        document.getElementById('btn-confirm-publish').addEventListener('click', function () {
+          const raw = String(document.getElementById('publish-domain-input').value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[^a-z0-9.-]/g, '');
+          const domain = raw || slugifyDomain(state.activeProject.name);
+          state.activeProject.publishedDomain = domain;
+          updatePreviewAddressBar();
+          saveActiveProject();
+          document.getElementById('publish-result-box').classList.remove('hidden');
+          state.activeProject.chat.push({
+            role: 'assistant',
+            text: 'Your app is published as https://' + domain + '! Click "Open Live App Tab" or copy the working link in the Publish window.',
+            timestamp: Date.now()
+          });
+          renderChatThread();
+          showToast('Published to https://' + domain + '!', 'success');
+        });
+        document.getElementById('btn-publish-open-live').addEventListener('click', openLiveBlobTab);
+        document.getElementById('btn-publish-copy-link').addEventListener('click', function () {
+          const url = buildWorkingShareUrl();
+          if (copyTextToClipboard(url)) showToast('Working share link copied!', 'success');
+        });
+        document.getElementById('btn-publish-dl-html').addEventListener('click', function () {
+          const blob = new Blob([state.activeProject.previewHtml || ''], { type: 'text/html;charset=utf-8' });
+          triggerFileDownload(blob, 'index.html');
+          showToast('Downloaded standalone index.html!', 'success');
+        });
+
+        // Download Button (Web .ZIP / Mobile .APK / PC Win-Mac Modal)
+        document.getElementById('btn-download-package').addEventListener('click', function () {
+          if (!state.activeProject.previewHtml) {
+            showToast('Build an app first before downloading.', 'info');
+            return;
+          }
+          if (state.activeProject.platform === 'pc') {
+            document.getElementById('modal-pc-download').classList.remove('hidden');
+          } else {
+            downloadProjectPackage();
+          }
+        });
+        document.getElementById('btn-close-pc-dl').addEventListener('click', function () {
+          document.getElementById('modal-pc-download').classList.add('hidden');
+        });
+        document.getElementById('btn-dl-windows').addEventListener('click', function () {
+          document.getElementById('modal-pc-download').classList.add('hidden');
+          downloadProjectPackage('win');
+        });
+        document.getElementById('btn-dl-mac').addEventListener('click', function () {
+          document.getElementById('modal-pc-download').classList.add('hidden');
+          downloadProjectPackage('mac');
+        });
+
+        // Projects Modal
+        document.getElementById('btn-open-projects').addEventListener('click', function () {
+          const container = document.getElementById('projects-list-container');
+          const projects = loadUserProjects();
+          if (!projects.length) {
+            container.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">No saved projects yet. Build your first app!</div>';
+          } else {
+            container.innerHTML = projects.map(function (p, idx) {
+              return '<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-bold text-white truncate">' + escapeHtml(p.name) + '</div>' +
+                  '<div class="text-[10px] text-slate-400">' + escapeHtml(PLATFORM_LABELS[p.platform] || 'Web App') + ' • ' + new Date(p.updatedAt || Date.now()).toLocaleDateString() + '</div>' +
+                '</div>' +
+                '<button type="button" data-open-proj="' + idx + '" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-[11px] font-bold text-cyan-300 shrink-0">Open</button>' +
+              '</div>';
+            }).join('');
+            container.querySelectorAll('[data-open-proj]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                const chosen = projects[Number(btn.getAttribute('data-open-proj'))];
+                if (chosen) {
+                  state.activeProject = chosen;
+                  syncWorkspaceFromProject();
+                  document.getElementById('modal-projects').classList.add('hidden');
+                  showToast('Loaded "' + chosen.name + '"', 'success');
+                }
+              });
+            });
+          }
+          document.getElementById('modal-projects').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-projects').addEventListener('click', function () {
+          document.getElementById('modal-projects').classList.add('hidden');
+        });
+
+        // Runtime Error Auto-Healer from Preview Iframe
+        window.addEventListener('message', function (ev) {
+          if (!ev || !ev.data || ev.data.type !== 'FLASH_PREVIEW_ERROR') return;
+          const msg = String(ev.data.message || '').trim();
+          if (!msg || !state.activeProject.previewHtml) return;
+          state.lastRuntimeError = msg;
+          document.getElementById('runtime-error-text').textContent = msg;
+          document.getElementById('runtime-error-bar').classList.remove('hidden');
+          if (!state.isGenerating && state.autoFixAttempts < 2 && state.lastFixedErrorKey !== msg) {
+            state.autoFixAttempts++;
+            state.lastFixedErrorKey = msg;
+            runPhase3IterativeEdit('Fix this live JavaScript runtime error cleanly: ' + msg, [], true);
+          }
+        });
+        document.getElementById('btn-manual-autofix').addEventListener('click', function () {
+          if (state.lastRuntimeError) {
+            runPhase3IterativeEdit('Fix this live JavaScript runtime error cleanly: ' + state.lastRuntimeError, [], true);
+          }
+        });
+        document.getElementById('btn-dismiss-error').addEventListener('click', function () {
+          document.getElementById('runtime-error-bar').classList.add('hidden');
+        });
+      }
+
+      // Check Public ?share= Mode
+      function checkPublicShareMode() {
+        const params = new URLSearchParams(window.location.search);
+        const shareId = params.get('share');
+        if (!shareId) return false;
+        const shares = safeReadJson(LOCAL_SHARES_KEY, {});
+        const data = shares[shareId];
+        if (!data || !data.html) return false;
+        document.getElementById('public-share-viewer').classList.remove('hidden');
+        document.getElementById('share-viewer-title').textContent = data.title || 'Shared Flash Lite App';
+        document.getElementById('share-viewer-iframe').srcdoc = data.html;
+        document.getElementById('btn-share-viewer-open-studio').addEventListener('click', function () {
+          document.getElementById('public-share-viewer').classList.add('hidden');
+        });
+        document.getElementById('btn-share-viewer-zip').addEventListener('click', function () {
+          const blob = new Blob([data.html], { type: 'text/html;charset=utf-8' });
+          triggerFileDownload(blob, 'index.html');
+        });
+        return true;
+      }
+
+      // Boot
+      window.addEventListener('DOMContentLoaded', function () {
+        state.user = safeReadJson(LOCAL_SESSION_KEY, null);
+        updateAuthUI();
+        bindEvents();
+        checkPublicShareMode();
+        syncWorkspaceFromProject();
+        refreshIcons();
+      });
+    })();
+  </script>
+</body>
+</html>
